@@ -1,0 +1,9 @@
+# Installed with --no-deps (see scripts/setup_engine.sh).
+# basic-pitch (Spotify, Apache-2.0) turns a part into MIDI. Its declared dependencies pull in
+# TensorFlow and older numpy/scipy; the engine runs its bundled ONNX model on onnxruntime instead,
+# so only these small pure-Python helpers are needed next to it.
+basic-pitch==0.4.0
+pretty-midi==0.2.11.post0
+mido==1.3.3
+mir-eval==0.8.2
+importlib-resources==7.1.0

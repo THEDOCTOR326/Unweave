@@ -1,0 +1,14 @@
+# Engine's local Python environment (1.4 GB, rebuilt by scripts/setup_engine.sh)
+engine/.venv/
+__pycache__/
+*.pyc
+
+# Built app and release zips (release zips go on GitHub Releases, not in the repo)
+build/
+
+# Private working notes: they name the apps Unweave was based on
+replica/
+docs/superpowers/
+.superpowers/
+
+.DS_Store

@@ -1,0 +1,93 @@
+{
+  "artist" : "",
+  "chordEdits" : {
+
+  },
+  "cleanups" : {
+
+  },
+  "duration" : 39.4,
+  "id" : "A8E781AA-F78A-4928-A6D3-0C18FAE62018",
+  "importedAt" : "2026-12-17T04:02:07Z",
+  "lyricsStatus" : "done",
+  "markers" : [
+    {
+      "id" : "25D2BFE5-6F21-4986-956B-F37FEE9AAB52",
+      "label" : "Marker 1",
+      "time" : 10.286689342403628
+    }
+  ],
+  "mix" : {
+    "kick" : {
+      "mute" : false,
+      "pan" : 0,
+      "solo" : false,
+      "volume" : 1
+    },
+    "lead_vocals" : {
+      "mute" : false,
+      "pan" : 0,
+      "solo" : false,
+      "volume" : 1
+    }
+  },
+  "practice" : {
+    "cents" : 0,
+    "clickOffsetMs" : 0,
+    "clickOn" : true,
+    "clickVolume" : 0.7,
+    "countInBars" : 0,
+    "loop" : {
+      "end" : 24.972742200328405,
+      "start" : 12.033497536945813
+    },
+    "loopGapBeats" : 0,
+    "loopOn" : true,
+    "masterVolume" : 1,
+    "semitones" : 1,
+    "speed" : 1.05,
+    "trainerOn" : false,
+    "trainerStep" : 0.05,
+    "trainerTarget" : 1
+  },
+  "progress" : 1,
+  "sectionEdits" : {
+    "0" : "Verse"
+  },
+  "separation" : {
+    "leaves" : [
+      "lead_vocals",
+      "backing_vocals",
+      "kick",
+      "snare",
+      "toms",
+      "hihat",
+      "cymbals",
+      "drums_rest",
+      "bass",
+      "guitar",
+      "piano",
+      "winds",
+      "other"
+    ],
+    "quality" : "standard",
+    "requested" : [
+      "lead_vocals",
+      "backing_vocals",
+      "kick",
+      "snare",
+      "toms",
+      "hihat",
+      "cymbals",
+      "drums_rest",
+      "bass",
+      "guitar",
+      "piano",
+      "winds",
+      "other"
+    ]
+  },
+  "sourceFilename" : "test_song.wav",
+  "status" : "ready",
+  "title" : "test_song"
+}
