@@ -11,7 +11,7 @@ struct EngineSetupView: View {
                 switch setup.phase {
                 case .running(let step, let line):
                     Text("Setting up Unweave").font(.system(size: 22, weight: .bold))
-                    Text("This happens once. Unweave downloads what it needs to separate songs on this Mac (about 1 GB); it takes 5–20 minutes.")
+                    Text("This happens once. Unweave downloads what it needs to separate songs on this Mac (about 500 MB); it takes 5–20 minutes.")
                         .foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         ProgressView().controlSize(.small)

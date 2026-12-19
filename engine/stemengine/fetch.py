@@ -126,7 +126,8 @@ def fetch(url, out_dir):
 
     runtime = js_runtime()
     if runtime is None:
-        raise FetchError("YouTube downloads need Node.js on this Mac. Install it from nodejs.org, then try again.")
+        raise FetchError("YouTube links need a part of the engine that's missing. Choose Unweave › Set Up Engine…, "
+                         "then try again.")
     os.makedirs(out_dir, exist_ok=True)
 
     def hook(d):

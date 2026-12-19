@@ -59,6 +59,9 @@ final class AppModel {
         LibraryStore.ensureFolders()
         songs = LibraryStore.loadSongs()
         setlists = LibraryStore.loadSetlists()
+        // Setup first, so jobs left from last time wait for it instead of using a half-installed engine.
+        setup.onFinish = { [weak self] in self?.pump() }
+        if EngineSetup.neededNow { setup.startBundled() }
         resumeUnfinishedJobs()
     }
 
@@ -286,7 +289,7 @@ final class AppModel {
     }
 
     private func pump() {
-        guard running == nil, !queue.isEmpty else { return }
+        guard running == nil, !queue.isEmpty, !setup.visible else { return }
         let job = queue.removeFirst()
         guard let s = song(job.songID) else { pump(); return }
         running = job

@@ -348,6 +348,46 @@ struct Checks {
             offline.phase = .failed("network unreachable")
             offline.later()
             check(!offline.visible, "Later puts a failed update aside so the old engine can still be used")
+            // The stamp covers the engine code too, so a changed engine is always copied out again.
+            let eng = tmp.appendingPathComponent("engine")
+            try? FileManager.default.createDirectory(at: eng.appendingPathComponent("stemengine"), withIntermediateDirectories: true)
+            for f in ["requirements.txt", "requirements-nodeps.txt", "setup_engine.sh", "stemengine/cli.py"] {
+                try? Data("v1\n".utf8).write(to: eng.appendingPathComponent(f))
+            }
+            let before = EngineSetup.currentStamp(engine: eng)
+            try? Data("v2\n".utf8).write(to: eng.appendingPathComponent("stemengine/cli.py"))
+            check(before != EngineSetup.currentStamp(engine: eng), "the setup stamp changes when the engine code changes")
+
+            // Setup ignores the person's own uv settings and keeps uv's downloads and Python inside Unweave's folder.
+            let home = tmp.appendingPathComponent("Engine")
+            let env = EngineSetup.environment(base: ["PATH": "/usr/bin", "UV_PYTHON_PREFERENCE": "only-system"],
+                                              engine: eng, uv: "/x/uv", home: home)
+            check(env["UV_NO_CONFIG"] == "1" && env["UV_PYTHON_PREFERENCE"] == nil && env["PATH"] == "/usr/bin"
+                  && env["UV_CACHE_DIR"] == home.appendingPathComponent("cache").path
+                  && env["UV_PYTHON_INSTALL_DIR"] == home.appendingPathComponent("python").path
+                  && env["UNWEAVE_UV"] == "/x/uv" && env["UNWEAVE_ENGINE_HOME"] == home.path,
+                  "setup's environment drops the person's uv settings and keeps uv's files in the engine folder")
+
+            // Jobs wait while setup runs, and carry on when it ends or is put aside.
+            let held = EngineSetupModel()
+            var resumed = false
+            held.onFinish = { resumed = true }
+            held.phase = .running(step: "installing", line: "")
+            let wasBusy = held.busy
+            held.phase = .failed("offline")
+            held.later()
+            check(wasBusy && !held.busy && resumed, "setup holds jobs while it runs and lets them go when put aside")
+
+            // The last thing setup prints is the reason it failed, even without a final newline.
+            let fake = tmp.appendingPathComponent("fake-engine")
+            try? FileManager.default.createDirectory(at: fake, withIntermediateDirectories: true)
+            try? Data("for i in {1..3000}; do echo \"line $i\"; done\nprintf 'error: the real reason'\nexit 1\n".utf8)
+                .write(to: fake.appendingPathComponent("setup_engine.sh"))
+            let run = EngineSetupModel()
+            run.start(engine: fake, uv: nil)
+            let deadline = Date().addingTimeInterval(20)
+            while run.busy, Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+            check(run.phase == .failed("error: the real reason"), "setup shows the error it printed last (got \(run.phase))")
             try? FileManager.default.removeItem(at: tmp)
         }
 

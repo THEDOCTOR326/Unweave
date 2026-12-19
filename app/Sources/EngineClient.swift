@@ -35,16 +35,18 @@ final class EngineClient {
         guard let uv else {
             throw NSError(domain: "Unweave", code: 1, userInfo: [NSLocalizedDescriptionKey: EngineClient.notSetUp])
         }
-        _ = try await runTool(URL(fileURLWithPath: uv), ["pip", "install", "--python", python.path, "-U", "yt-dlp", "yt-dlp-ejs"])
+        _ = try await runTool(URL(fileURLWithPath: uv), ["pip", "install", "--python", python.path, "-U", "yt-dlp", "yt-dlp-ejs"],
+                              env: EngineSetup.uvEnvironment(base: ProcessInfo.processInfo.environment, home: Paths.engineHome))
         return await downloaderVersion() ?? "unknown"
     }
 
     /// Runs a program to the end off the main thread; returns its output, or throws with the end of it.
-    private static func runTool(_ exe: URL, _ args: [String]) async throws -> String {
+    private static func runTool(_ exe: URL, _ args: [String], env: [String: String]? = nil) async throws -> String {
         try await Task.detached {
             let p = Process()
             p.executableURL = exe
             p.arguments = args
+            if let env { p.environment = env }
             let out = Pipe()
             p.standardOutput = out
             p.standardError = out  // one pipe: reading two in turn can stall when the second fills up

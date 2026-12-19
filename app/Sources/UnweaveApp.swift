@@ -21,7 +21,6 @@ struct UnweaveApp: App {
                     model.player.onPersist = { [weak model] in model?.persistPractice() }
                     model.player.onNotice = { [weak model] in model?.showToast($0) }
                     delegate.model = model
-                    if EngineSetup.neededNow { model.setup.startBundled() }
                 }
         }
         .defaultSize(width: 1440, height: 900)

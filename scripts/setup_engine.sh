@@ -58,7 +58,7 @@ mkdir -p "$HOME_DIR"
 # Python removed), and uv won't make a new environment over the broken one.
 [[ -x "$PY" ]] || "$UV" venv --clear --managed-python --python 3.12 "$VENV"
 
-echo "› installing packages (first time takes a few minutes, about 2 GB)"
+echo "› installing packages (the first time takes a few minutes)"
 LOCAL=()
 # --only-binary: diffq must come from the shipped wheel; building it would need Apple's compiler.
 [[ -n "$WHEELS" ]] && LOCAL=(--find-links "$WHEELS" --only-binary diffq)

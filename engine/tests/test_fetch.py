@@ -182,6 +182,19 @@ def test_engine_deno_comes_first():
     # A downloaded Unweave has no Node: the engine's own Deno (from PyPI) must be tried first.
     assert fetch.default_runtimes()[0] == os.path.join(sys.prefix, "bin", "deno")
 
+
+def test_missing_runtime_points_to_set_up_engine():
+    # A downloaded Unweave gets its JavaScript runtime from setup; the fix is to run setup again, not to install Node.
+    real = fetch.js_runtime
+    fetch.js_runtime = lambda candidates=None: None
+    try:
+        fetch.fetch("https://www.youtube.com/watch?v=x", tempfile.mkdtemp())
+        raise AssertionError("expected a FetchError")
+    except fetch.FetchError as e:
+        assert "Set Up Engine" in str(e), str(e)
+    finally:
+        fetch.js_runtime = real
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

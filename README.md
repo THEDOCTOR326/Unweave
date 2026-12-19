@@ -35,7 +35,7 @@ on how many songs you split.
 
    You only do this once.
 4. The first time it opens, Unweave sets itself up: it downloads what it needs to separate songs on your
-   Mac (about 1 GB). This takes 5–20 minutes, depending on your internet. If it stops, choose **Retry**:
+   Mac (about 500 MB). This takes 5–20 minutes, depending on your internet. If it stops, choose **Retry**:
    what was already downloaded is kept. You can run it again any time from **Unweave › Set Up Engine…**.
 
 The AI models download the first time you use each kind of split or clean-up, and then stay on your Mac.

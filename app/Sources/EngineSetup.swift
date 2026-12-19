@@ -56,8 +56,33 @@ enum EngineSetup {
     /// The stamp for the engine this app carries.
     static func currentStamp(engine: URL) -> String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-        return stamp(version: version, files: ["requirements.txt", "requirements-nodeps.txt", "setup_engine.sh"]
+        // The engine code counts too: setup is what copies it out, so a changed engine must run setup again.
+        let code = ((try? FileManager.default.contentsOfDirectory(atPath: engine.appendingPathComponent("stemengine").path)) ?? [])
+            .filter { $0.hasSuffix(".py") }.sorted().map { "stemengine/" + $0 }
+        return stamp(version: version, files: (["requirements.txt", "requirements-nodeps.txt", "setup_engine.sh"] + code)
             .map { engine.appendingPathComponent($0) })
+    }
+
+    /// What setup and uv run with: the person's own uv and Python settings are left out (they could change or
+    /// break the install), and uv's downloads and Python live in the engine folder, so deleting Unweave's folder
+    /// removes everything.
+    static func environment(base: [String: String], engine: URL, uv: String?, home: URL) -> [String: String] {
+        var env = uvEnvironment(base: base, home: home)
+        env["UNWEAVE_ENGINE_SRC"] = engine.path
+        env["UNWEAVE_ENGINE_HOME"] = home.path
+        if let uv { env["UNWEAVE_UV"] = uv }
+        let wheels = engine.appendingPathComponent("wheels")
+        if FileManager.default.fileExists(atPath: wheels.path) { env["UNWEAVE_WHEELS"] = wheels.path }
+        return env
+    }
+
+    /// What every uv run of the app gets (setup, and updating the downloader).
+    static func uvEnvironment(base: [String: String], home: URL) -> [String: String] {
+        var env = base.filter { !$0.key.hasPrefix("UV_") && !$0.key.hasPrefix("PYTHON") && $0.key != "VIRTUAL_ENV" }
+        env["UV_NO_CONFIG"] = "1"
+        env["UV_CACHE_DIR"] = home.appendingPathComponent("cache").path
+        env["UV_PYTHON_INSTALL_DIR"] = home.appendingPathComponent("python").path
+        return env
     }
 
     /// True when this app carries an engine and the installed one isn't set up from it.
@@ -77,6 +102,13 @@ final class EngineSetupModel {
     @ObservationIgnored private var process: Process?
     @ObservationIgnored private var lastLine = ""
     @ObservationIgnored private var lastError: String?
+    /// Called when setup ends well or is put aside: the app's queued engine jobs can go ahead.
+    @ObservationIgnored var onFinish: (() -> Void)?
+
+    var busy: Bool {
+        if case .running = phase { return true }
+        return false
+    }
 
     var visible: Bool {
         switch phase { case .running, .failed: return true; default: return false }
@@ -90,7 +122,7 @@ final class EngineSetupModel {
 
     /// Puts a failed setup aside, for when the engine from before an update still works (say, offline).
     func later() {
-        if case .failed = phase { phase = .idle }
+        if case .failed = phase { phase = .idle; onFinish?() }
     }
 
     /// Sets up from the engine and uv this app carries; does nothing when it carries no engine.
@@ -120,35 +152,37 @@ final class EngineSetupModel {
 
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = [engine.appendingPathComponent("setup_engine.sh").path]
-        var env = ProcessInfo.processInfo.environment
-        env["UNWEAVE_ENGINE_SRC"] = engine.path
-        env["UNWEAVE_ENGINE_HOME"] = Paths.engineHome.path
-        if let uvPath { env["UNWEAVE_UV"] = uvPath }
-        let wheels = engine.appendingPathComponent("wheels")
-        if FileManager.default.fileExists(atPath: wheels.path) { env["UNWEAVE_WHEELS"] = wheels.path }
-        p.environment = env
+        // -f: the person's own ~/.zshenv could change what setup does.
+        p.arguments = ["-f", engine.appendingPathComponent("setup_engine.sh").path]
+        p.environment = EngineSetup.environment(base: ProcessInfo.processInfo.environment, engine: engine,
+                                                uv: uvPath, home: Paths.engineHome)
         let out = Pipe()
         p.standardOutput = out
         p.standardError = out
-        var pending = ""
-        out.fileHandleForReading.readabilityHandler = { [weak self] h in
-            let data = h.availableData
-            guard !data.isEmpty else { return }
-            pending += String(decoding: data, as: UTF8.self)
-            let lines = pending.components(separatedBy: .newlines)
-            pending = lines.last ?? ""
-            let done = lines.dropLast().map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            guard !done.isEmpty else { return }
-            DispatchQueue.main.async { self?.take(done) }
-        }
-        p.terminationHandler = { [weak self] proc in
-            out.fileHandleForReading.readabilityHandler = nil
-            let status = proc.terminationStatus
-            DispatchQueue.main.async { self?.finish(status: status, engine: engine) }
-        }
         phase = .running(step: "Starting", line: "")
-        do { try p.run(); process = p } catch { phase = .failed("Couldn't start setup: \(error.localizedDescription)") }
+        do { try p.run(); process = p } catch { phase = .failed("Couldn't start setup: \(error.localizedDescription)"); return }
+        // Read to the end of the output before judging how setup ended: its last lines say why it failed.
+        let reader = out.fileHandleForReading
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            func lines(_ parts: [String]) -> [String] {
+                parts.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            }
+            var pending = ""
+            while case let data = reader.availableData, !data.isEmpty {
+                pending += String(decoding: data, as: UTF8.self)
+                var parts = pending.components(separatedBy: .newlines)
+                pending = parts.removeLast()
+                let done = lines(parts)
+                if !done.isEmpty { DispatchQueue.main.async { self?.take(done) } }
+            }
+            p.waitUntilExit()
+            let rest = lines([pending])
+            let status = p.terminationStatus
+            DispatchQueue.main.async {
+                if !rest.isEmpty { self?.take(rest) }
+                self?.finish(status: status, engine: engine)
+            }
+        }
     }
 
     private func take(_ lines: [String]) {
@@ -167,6 +201,7 @@ final class EngineSetupModel {
             // Only after success: an interrupted setup runs again on the next launch and uv picks up where it stopped.
             try? EngineSetup.currentStamp(engine: engine).write(to: Paths.engineStamp, atomically: true, encoding: .utf8)
             phase = .done
+            onFinish?()
         } else {
             phase = .failed(EngineSetup.failureReason(lastError: lastError, lastLine: lastLine, status: status))
         }
