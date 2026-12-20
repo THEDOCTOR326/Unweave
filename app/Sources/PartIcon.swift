@@ -67,10 +67,13 @@ struct BassGlyph: Shape {
         p.addQuadCurve(to: pt(0.80, 0.80), control: pt(0.50, 1.06))
         p.addQuadCurve(to: pt(0.72, 0.46), control: pt(0.92, 0.62))
         p.addQuadCurve(to: pt(0.58, 0.58), control: pt(0.64, 0.50))
-        p.move(to: pt(0.42, 0.58)); p.addLine(to: pt(0.42, 0.13)) // long neck
-        p.move(to: pt(0.58, 0.58)); p.addLine(to: pt(0.58, 0.13))
-        p.move(to: pt(0.42, 0.13)); p.addLine(to: pt(0.40, 0.02)); p.addLine(to: pt(0.60, 0.02)); p.addLine(to: pt(0.58, 0.13))
-        for y in [0.04, 0.10] as [CGFloat] { p.move(to: pt(0.40, y)); p.addLine(to: pt(0.28, y)) } // tuning pegs
+        p.move(to: pt(0.42, 0.58)); p.addLine(to: pt(0.42, 0.20)) // long neck
+        p.move(to: pt(0.58, 0.58)); p.addLine(to: pt(0.58, 0.20))
+        p.move(to: pt(0.42, 0.20)); p.addLine(to: pt(0.38, 0.01)); p.addLine(to: pt(0.62, 0.01)); p.addLine(to: pt(0.58, 0.20))
+        for y in [0.05, 0.155] as [CGFloat] { // tuning pegs, two each side
+            p.move(to: pt(0.39, y)); p.addLine(to: pt(0.27, y))
+            p.move(to: pt(0.61, y)); p.addLine(to: pt(0.73, y))
+        }
         return p
     }
 }

@@ -144,7 +144,7 @@ enum Theme {
     static func stemColor(_ k: StemKind) -> Color { stemColors[k] ?? muted }
 
     /// Each part's colour (light, dark): Apple's system colours on white, a little brighter on dark.
-    private static let stemColors: [StemKind: Color] = Dictionary(uniqueKeysWithValues: StemKind.order.map { k in
+    private static let stemColors: [StemKind: Color] = Dictionary(uniqueKeysWithValues: StemKind.allCases.map { k in
         let (l, d): (UInt32, UInt32)
         switch k {
         case .original: (l, d) = (0x8E8E93, 0xE6DDD2)
