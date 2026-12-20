@@ -1,10 +1,11 @@
 #!/bin/zsh
-# Builds the download people get from GitHub: build/Unweave-<version>.zip.
+# Builds the download people get from GitHub: build/Unweave-for-Mac.zip. The name has no version on
+# purpose: GitHub names a release's own "Source code (zip)" Unweave-<version>.zip, which has no app in it,
+# and a fixed name keeps .../releases/latest/download/Unweave-for-Mac.zip working for every release.
 # The app inside carries uv, its engine code and a ready-built diffq wheel, and sets itself up on
 # first launch (see app/Sources/EngineSetup.swift). AI models are never included.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 VENDOR="$ROOT/build/vendor"
 UV_VERSION="0.13.10"
 mkdir -p "$VENDOR/wheels"
@@ -51,7 +52,7 @@ rm -rf "${CHECK:?}"
 "$ROOT/scripts/build_app.sh"
 codesign --verify --deep --strict "$ROOT/build/Unweave.app"
 
-ZIP="$ROOT/build/Unweave-$VERSION.zip"
+ZIP="$ROOT/build/Unweave-for-Mac.zip"
 rm -f "$ZIP"
 # No extended attributes: macOS tags files with local-only provenance, and other unzip tools would
 # leave them in the app as "._" files that break its signature.

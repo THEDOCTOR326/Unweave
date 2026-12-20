@@ -12,8 +12,7 @@
 # Downloads about 2 GB (Python, packages, one separation model) into the work folder.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
-ZIP="$ROOT/build/Unweave-$VERSION.zip"
+ZIP="$ROOT/build/Unweave-for-Mac.zip"
 [[ -f "$ZIP" ]] || { echo "no $ZIP: run scripts/release.sh first" >&2; exit 1; }
 WORK="${1:-$(mktemp -d)}"
 FRESH="$WORK/fresh home"
