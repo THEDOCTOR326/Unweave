@@ -391,6 +391,30 @@ struct Checks {
             try? FileManager.default.removeItem(at: tmp)
         }
 
+        // Appearance and colour roles: Light, Dark or Match Mac, and text that reads in both modes.
+        do {
+            let d = UserDefaults.standard
+            d.removeObject(forKey: Appearance.key)
+            check(Appearance.saved == .light, "with no saved choice the app is light")
+            d.set("dark", forKey: Appearance.key);   check(Appearance.saved == .dark, "a saved Dark is kept")
+            d.set("sepia", forKey: Appearance.key);  check(Appearance.saved == .light, "an unknown saved value falls back to Light")
+            d.removeObject(forKey: Appearance.key)
+            check(Appearance.light.nsAppearance?.name == .aqua && Appearance.dark.nsAppearance?.name == .darkAqua
+                  && Appearance.system.nsAppearance == nil, "each choice maps to the right macOS appearance")
+            check(Appearance.allCases.map(\.title) == ["Light", "Dark", "Match Mac"], "the choices read Light, Dark, Match Mac")
+            for dark in [false, true] {
+                for (fn, fg) in [("text", Palette.text), ("secondary text", Palette.muted)] {
+                    for (bn, bg) in [("content", Palette.bg), ("panel", Palette.surface), ("control", Palette.raised)] {
+                        let r = Contrast.ratio(Palette.rgb(fg, dark: dark), Palette.rgb(bg, dark: dark))
+                        check(r >= 4.5, "\(fn) on \(bn) reads in \(dark ? "dark" : "light") (\(String(format: "%.1f", r)):1)")
+                    }
+                }
+            }
+            check(Palette.rgb(Palette.bg, dark: false) != Palette.rgb(Palette.bg, dark: true), "the background changes with the mode")
+            check(Contrast.darkTextReadsBetter(on: (1.0, 0.8, 0.0)) && !Contrast.darkTextReadsBetter(on: (0.0, 0.48, 1.0)),
+                  "black text on yellow, white text on blue")
+        }
+
         exit(failed == 0 ? 0 : 1)
     }
 }
