@@ -10,13 +10,12 @@ struct FretDot: Hashable {
 }
 
 enum GuitarColours {
-    static let root = Theme.accent
-    static let third = Theme.hex(0x5ab8ff)
-    static let fifth = Theme.hex(0x5fd08a)
-    static let seventh = Theme.hex(0xb39cff)
-    static let other = Theme.hex(0xd8c8b4)
-    static let palette: [Color] = [Theme.accent, Theme.hex(0x5ab8ff), Theme.hex(0x5fd08a), Theme.hex(0xb39cff),
-                                   Theme.hex(0xffd166), Theme.hex(0xff6f91), Theme.hex(0x4fd1c5), Theme.hex(0xd8c8b4)]
+    static let root = Color(nsColor: Palette.fretRoot)
+    static let third = Color(nsColor: Palette.fretThird)
+    static let fifth = Color(nsColor: Palette.fretFifth)
+    static let seventh = Color(nsColor: Palette.fretSeventh)
+    static let other = Color(nsColor: Palette.fretOther)
+    static let palette: [Color] = [root, third, fifth, seventh] + Palette.fretExtra.map { Color(nsColor: $0) } + [other]
 
     static func of(_ role: Guitar.Role) -> Color {
         switch role {
@@ -89,6 +88,12 @@ struct FretboardView: View {
         var alongPos = a
         if leftHanded { alongPos = g.along - a }
         return vertical ? CGPoint(x: acrossPos, y: alongPos) : CGPoint(x: alongPos, y: acrossPos)
+    }
+
+    /// A dot's note name in black or white, whichever the dot's colour needs in this mode.
+    private func labelInk(on fill: Color, _ env: EnvironmentValues) -> Color {
+        let c = fill.resolve(in: env)
+        return Contrast.darkTextReadsBetter(on: (Double(c.red), Double(c.green), Double(c.blue))) ? .black : .white
     }
 
     private func fretCentre(_ g: Geo, _ f: Int) -> CGFloat {
@@ -177,7 +182,7 @@ struct FretboardView: View {
             }
             if !d.label.isEmpty {
                 ctx.draw(Text(d.label).font(.system(size: r > 10 ? 10 : 8.5, weight: .semibold))
-                    .foregroundColor(d.dim ? d.colour.opacity(0.8) : Theme.onAccent), at: p)
+                    .foregroundColor(d.dim ? d.colour.opacity(0.8) : labelInk(on: d.colour, ctx.environment)), at: p)
             }
         }
     }

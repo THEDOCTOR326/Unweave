@@ -372,7 +372,7 @@ struct StemRow: View {
             Button("M") { p.setMix(kind) { $0.mute.toggle() } }
                 .buttonStyle(PillButtonStyle(on: m.mute, tint: Theme.danger)).help("Mute")
             Button("S") { p.setMix(kind) { $0.solo.toggle() } }
-                .buttonStyle(PillButtonStyle(on: m.solo, tint: Theme.hex(0xffd166))).help("Solo (⌥-click: solo only this)")
+                .buttonStyle(PillButtonStyle(on: m.solo, tint: Theme.solo, onText: .black)).help("Solo (⌥-click: solo only this)")
                 .simultaneousGesture(TapGesture().modifiers(.option).onEnded { p.soloOnly(kind) })
             Slider(value: Binding(get: { m.volume }, set: { v in p.setMix(kind) { $0.volume = v } }), in: 0...1.5)
                 .frame(minWidth: 70, maxWidth: 130).tint(kind.color)

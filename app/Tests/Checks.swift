@@ -415,6 +415,19 @@ struct Checks {
                   "black text on yellow, white text on blue")
         }
 
+        // Fretboard note colours stay told apart in light and in dark.
+        do {
+            let roles = [("root", Palette.fretRoot), ("third", Palette.fretThird), ("fifth", Palette.fretFifth), ("seventh", Palette.fretSeventh)]
+            for dark in [false, true] {
+                for i in 0..<roles.count { for j in (i + 1)..<roles.count {
+                    let a = Palette.rgb(roles[i].1, dark: dark), b = Palette.rgb(roles[j].1, dark: dark)
+                    let d0: Double = abs(a.0 - b.0), d1: Double = abs(a.1 - b.1), d2: Double = abs(a.2 - b.2)
+                    let mode = dark ? "dark" : "light"
+                    check(d0 + d1 + d2 >= 0.45, "fretboard \(roles[i].0) and \(roles[j].0) look different in \(mode)")
+                } }
+            }
+        }
+
         exit(failed == 0 ? 0 : 1)
     }
 }
