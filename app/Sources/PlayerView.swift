@@ -34,10 +34,23 @@ struct PlayerView: View {
                 Divider().overlay(Theme.border)
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
-                        Picker("", selection: $tab) {
-                            ForEach(InspectorTab.allCases) { Label($0.rawValue, systemImage: $0.icon).tag($0) }
+                        // Icon above word, as macOS's segmented control shows only one of the two.
+                        HStack(spacing: 2) {
+                            ForEach(InspectorTab.allCases) { t in
+                                Button { tab = t } label: {
+                                    VStack(spacing: 2) {
+                                        Image(systemName: t.icon).font(.system(size: 13))
+                                        Text(t.rawValue).font(.system(size: 10, weight: .medium))
+                                    }
+                                    .frame(maxWidth: .infinity).padding(.vertical, 4)
+                                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tab == t ? Theme.raised : .clear))
+                                    .foregroundStyle(tab == t ? Theme.text : Theme.muted)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(tab == t ? .isSelected : [])
+                            }
                         }
-                        .pickerStyle(.segmented).labelsHidden()
                         Toggle(isOn: Bindable(model).scalesOpen) { Label("Scales", systemImage: "music.quarternote.3") }
                             .toggleStyle(.button)
                             .help(model.scalesOpen ? "Hide the scales" : "Show scales for this song's key")

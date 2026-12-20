@@ -72,7 +72,7 @@ struct SeparationSheet: View {
                     Text(k.title).font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 7).padding(.vertical, 3)
                         .background(Capsule().fill(k.color.opacity(0.25)))
-                        .foregroundStyle(k.color)
+                        .foregroundStyle(Theme.text)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
