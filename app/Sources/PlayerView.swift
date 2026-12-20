@@ -4,6 +4,13 @@ import SwiftUI
 enum InspectorTab: String, CaseIterable, Identifiable {
     case chords = "Chords", lyrics = "Lyrics", practice = "Practice"
     var id: String { rawValue }
+    var icon: String {
+        switch self {
+        case .chords: return "pianokeys"
+        case .lyrics: return "text.quote"
+        case .practice: return "target"
+        }
+    }
 }
 
 struct PlayerView: View {
@@ -28,10 +35,10 @@ struct PlayerView: View {
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
                         Picker("", selection: $tab) {
-                            ForEach(InspectorTab.allCases) { Text($0.rawValue).tag($0) }
+                            ForEach(InspectorTab.allCases) { Label($0.rawValue, systemImage: $0.icon).tag($0) }
                         }
                         .pickerStyle(.segmented).labelsHidden()
-                        Toggle(isOn: Bindable(model).scalesOpen) { Label("Scales", systemImage: "guitars") }
+                        Toggle(isOn: Bindable(model).scalesOpen) { Label("Scales", systemImage: "music.quarternote.3") }
                             .toggleStyle(.button)
                             .help(model.scalesOpen ? "Hide the scales" : "Show scales for this song's key")
                     }
@@ -349,7 +356,7 @@ struct StemRow: View {
         let audible = anySolo ? m.solo : !m.mute
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(kind.color).frame(width: 4, height: 36)
-            Image(systemName: kind.symbol).foregroundStyle(kind.color).frame(width: 18)
+            PartIcon(kind: kind).foregroundStyle(kind.color).frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(kind.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     .foregroundStyle(audible ? Theme.text : Theme.muted)
@@ -369,10 +376,14 @@ struct StemRow: View {
                 }
             }
             .frame(width: 104, alignment: .leading)
-            Button("M") { p.setMix(kind) { $0.mute.toggle() } }
+            Button { p.setMix(kind) { $0.mute.toggle() } } label: {
+                Image(systemName: m.mute ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 16)
+            }
                 .buttonStyle(PillButtonStyle(on: m.mute, tint: Theme.danger)).help("Mute")
-            Button("S") { p.setMix(kind) { $0.solo.toggle() } }
+                .accessibilityLabel("Mute \(kind.title)").accessibilityAddTraits(m.mute ? .isSelected : [])
+            Button { p.setMix(kind) { $0.solo.toggle() } } label: { Image(systemName: "headphones").frame(width: 16) }
                 .buttonStyle(PillButtonStyle(on: m.solo, tint: Theme.solo, onText: .black)).help("Solo (⌥-click: solo only this)")
+                .accessibilityLabel("Solo \(kind.title)").accessibilityAddTraits(m.solo ? .isSelected : [])
                 .simultaneousGesture(TapGesture().modifiers(.option).onEnded { p.soloOnly(kind) })
             Slider(value: Binding(get: { m.volume }, set: { v in p.setMix(kind) { $0.volume = v } }), in: 0...1.5)
                 .frame(minWidth: 70, maxWidth: 130).tint(kind.color)

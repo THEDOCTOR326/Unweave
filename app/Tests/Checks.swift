@@ -428,6 +428,9 @@ struct Checks {
             }
         }
 
+        check(PartGlyph.of(.kick) == .drums && PartGlyph.of(.cymbals) == .drums && PartGlyph.of(.bass) == .bass
+              && PartGlyph.of(.guitar) == .guitar && PartGlyph.of(.vocals) == nil, "drums, bass and guitar get their own icons")
+
         exit(failed == 0 ? 0 : 1)
     }
 }
