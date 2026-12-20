@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import PDFKit
 
 /// App checks that need no window, songs or engine. Run with scripts/test.sh.
 @main
@@ -476,6 +477,103 @@ struct Checks {
             check(early.isEmpty, "a seek never lands before the time clicked (\(early.count) of \(times.count) early, e.g. \(early.first ?? 0))")
             check(PlayerEngine.seekFrame(duration, duration: duration, sr: sr) == Int(duration * sr), "a seek to the end lands on the last sample")
             check(PlayerEngine.seekFrame(-3, duration: duration, sr: sr) == 0, "a seek before the start lands on the first sample")
+        }
+
+        // Song report: chords over the words where they change, made-up test lyrics.
+        do {
+            func span(_ s: Double, _ e: Double, _ root: Int?, _ q: String?) -> ChordSpan { ChordSpan(start: s, end: e, label: "", root: root, quality: q) }
+            func word(_ s: Double, _ e: Double, _ t: String) -> LyricWord { LyricWord(start: s, end: e, text: t) }
+            let key = KeyInfo(tonic: "C", root: 0, mode: "major", confidence: 0.9)
+            let song = Analysis(duration: 24, bpm: 60, beatsPerBar: 4, beats: [], downbeats: [0, 4, 8, 12, 16, 20], key: key,
+                                chords: [span(0, 4, 0, "maj"), span(4, 8, 7, "maj"), span(8, 12, 9, "min"), span(12, 16, 5, "maj"),
+                                         span(16, 20, 0, "maj"), span(20, 24, 7, "maj")],
+                                sections: [SectionSpan(start: 0, end: 13, label: "Verse"), SectionSpan(start: 13, end: 24, label: "Outro")])
+            let o = ChordChart.Options(level: .full)
+            let timed = Lyrics(language: "en", edited: false, lines: [
+                LyricLine(start: 0.5, end: 5, text: "Hello bright morning sun", words: [word(0.5, 1.2, "Hello"), word(1.5, 2.4, "bright"), word(2.8, 4.1, "morning"), word(4.3, 5.0, "sun")]),
+                LyricLine(start: 8.2, end: 13, text: "Over the quiet hill", words: [word(8.3, 8.8, "Over"), word(8.9, 9.1, "the"), word(9.2, 10, "quiet"), word(12.2, 13, "hill")]),
+            ])
+            let rows = ChordSheet.rows(song, lyrics: timed, chords: song.chords, options: o)
+            let want: [ChordSheet.Row] = [.heading("Verse"),
+                                          .lyric(chords: "C                    G", words: "Hello bright morning sun"),
+                                          .lyric(chords: "Am             F", words: "Over the quiet hill"),
+                                          .heading("Outro"), .bars("| C    | G    |")]
+            check(rows == want, "each chord sits over the word where it changes, with headings and the outro's bars (got \(rows))")
+
+            let held = Lyrics(language: "en", edited: false, lines: [
+                LyricLine(start: 0.2, end: 1.5, text: "Still here", words: [word(0.2, 0.6, "Still"), word(0.8, 1.5, "here")]),
+                LyricLine(start: 1.8, end: 3.5, text: "Same chord", words: [word(1.8, 2.3, "Same"), word(2.5, 3.5, "chord")]),
+            ])
+            let heldRows = ChordSheet.rows(song, lyrics: held, chords: song.chords, options: o).filter { if case .lyric = $0 { return true }; return false }
+            check(heldRows.count == 2 && heldRows[1] == .lyric(chords: "", words: "Same chord"), "a chord that is still playing isn't written again on the next line (got \(heldRows))")
+
+            let edited = Lyrics(language: "en", edited: true, lines: [
+                LyricLine(start: 0.2, end: 1.5, text: "Timed words", words: [word(0.2, 0.6, "Timed"), word(0.8, 1.5, "words")]),
+                LyricLine(start: 2, end: 6, text: "one two three four", words: []),
+            ])
+            let editedRows = ChordSheet.rows(song, lyrics: edited, chords: song.chords, options: o).filter { if case .lyric = $0 { return true }; return false }
+            check(editedRows.last == .lyric(chords: "        G", words: "one two three four"), "a line edited by hand gets its chords spread by time across it (got \(editedRows.last.map { "\($0)" } ?? "none"))")
+
+            let pasted = Lyrics(language: nil, edited: true, lines: [LyricLine(start: 0, end: 12, text: "Pasted line one", words: []),
+                                                                     LyricLine(start: 12, end: 24, text: "Pasted line two", words: [])])
+            let pastedRows = ChordSheet.rows(song, lyrics: pasted, chords: song.chords, options: o)
+            var noteFirst = false; if case .note = pastedRows.first { noteFirst = true }
+            check(noteFirst && pastedRows.contains(.lyric(chords: "", words: "Pasted line one")) && pastedRows.contains(.bars("| C    | G    | Am   | F    |")),
+                  "pasted lyrics (no timing) print without chords, with a note and the bar chart after them")
+
+            let none = ChordSheet.rows(song, lyrics: nil, chords: song.chords, options: o)
+            check(none.first == .heading("Verse") && none.contains(.bars("| C    | G    | Am   | F    |")), "a song without lyrics gets the bar-by-bar chart instead")
+
+            let two = Lyrics(language: "en", edited: false, lines: [LyricLine(start: 0, end: 7.9, text: "long", words: [word(0, 7.9, "long")])])
+            let twoRows = ChordSheet.rows(song, lyrics: two, chords: song.chords, options: o).filter { if case .lyric = $0 { return true }; return false }
+            check(twoRows.first == .lyric(chords: "C G", words: "long"), "two chords on one word don't overlap (got \(twoRows))")
+
+            var quiet = song; quiet.chords.insert(span(0, 0.4, nil, nil), at: 0); quiet.chords[1].start = 0.4
+            let quietRows = ChordSheet.rows(quiet, lyrics: timed, chords: quiet.chords, options: o).filter { if case .lyric = $0 { return true }; return false }
+            check(quietRows.first == .lyric(chords: "C                    G", words: "Hello bright morning sun"),
+                  "the silence before the music isn't written as N.C. over the first line (got \(quietRows.first.map { "\($0)" } ?? "none"))")
+
+            let longWords = (0..<30).map { word(Double($0) * 0.13, Double($0) * 0.13 + 0.1, "word\($0)") }
+            let wide = Lyrics(language: "en", edited: false, lines: [LyricLine(start: 0, end: 3.9, text: "", words: longWords)])
+            let wideRows = ChordSheet.rows(song, lyrics: wide, chords: song.chords, options: o).compactMap { r -> String? in if case let .lyric(_, w) = r { return w }; return nil }
+            check(wideRows.count > 1 && wideRows.allSatisfy { $0.count <= ChordSheet.width }, "long lines wrap at word breaks within the page width (\(wideRows.map(\.count)))")
+
+            // diagrams: each chord once, in order of first use; no-chord skipped; capo gives the shape's root
+            let mixed = [span(0, 1, 0, "maj"), span(1, 2, 7, "maj"), span(2, 3, 0, "maj"), span(3, 4, 9, "min"), span(4, 5, nil, nil), span(5, 6, 7, "maj")]
+            check(ChordSheet.diagramChords(mixed, options: o).map(\.label) == ["C", "G", "Am"], "diagrams list each chord once, in order of first use")
+            var capo = o; capo.capo = 2
+            check(ChordSheet.diagramChords(mixed, options: capo).map(\.shapeRoot) == [10, 5, 7], "with a capo the diagrams show the shapes played")
+
+            // pages: never over the space, and a heading never ends a page
+            let pages = ChordSheet.paginate([24, 34, 24, 34, 34], budget: 70, headings: [0, 2])
+            check(pages == [0..<2, 2..<4, 4..<5], "pages fill up to the space and keep a heading with what follows (got \(pages))")
+
+            // export choices
+            check(ChordChart.exportState(content: .report, format: 2) == .init(format: 0, formatEnabled: false, diagramsEnabled: true, scalesEnabled: true),
+                  "a full report is always a PDF, with diagrams and scales")
+            check(ChordChart.exportState(content: .chart, format: 1) == .init(format: 1, formatEnabled: true, diagramsEnabled: false, scalesEnabled: false),
+                  "a plain-text chord chart has no diagrams or scales")
+            check(ChordChart.exportState(content: .chart, format: 0).diagramsEnabled, "a PDF chord chart has diagrams")
+            check(ChordChart.diagramInstruments.firstIndex(of: "piano") == 3 && ChordChart.diagramInstruments.firstIndex(of: "ukulele") == 2,
+                  "the diagram choice lists guitar, bass, ukulele and piano, so the Chords panel's pick opens selected")
+
+            // the PDFs themselves
+            MainActor.assumeIsolated {
+                var settings = GuitarSettings(); settings.instrument = .bass
+                let report = ChordChart.reportPDF(title: "Test Song", analysis: song, chords: song.chords, lyrics: timed, options: o, settings: settings)
+                let doc = PDFDocument(data: report)
+                check(doc?.pageCount == 4, "the full report has lyrics, diagram and two scale pages (\(doc?.pageCount ?? 0))")
+                let first = doc?.page(at: 0)?.string ?? ""
+                check(first.contains("Test Song") && first.contains("Page 1 of 4") && first.contains("Key: C major"), "every page has the song's header and page number")
+                let last = doc?.page(at: 3)?.string ?? ""
+                check(last.contains("Test Song") && last.contains("Page 4 of 4") && last.contains("Bass"), "the scale pages say which instrument they're drawn for")
+                let bare = PDFDocument(data: ChordChart.reportPDF(title: "Test Song", analysis: song, chords: song.chords, lyrics: nil, options: o, settings: settings))
+                check((bare?.page(at: 0)?.string ?? "").contains("no lyrics yet"), "a report without lyrics says how to add them")
+                var piano = o; piano.instrument = "piano"
+                let chart = ChordChart.chartPDF(title: "Test Song", analysis: song, chords: song.chords, options: piano, settings: settings)
+                let cdoc = PDFDocument(data: chart)
+                check(cdoc?.pageCount == 2 && (cdoc?.page(at: 1)?.string ?? "").contains("Piano"), "a PDF chord chart adds a diagram page for the chosen instrument")
+            }
         }
 
         exit(failed == 0 ? 0 : 1)

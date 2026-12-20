@@ -40,19 +40,9 @@ struct ChordsPanel: View {
                     }
                     .frame(width: 120, alignment: .leading)
                     if let c = cur, let r = c.root, let q = c.quality {
-                        let root = ((r + p.practice.semitones - capo) % 12 + 12) % 12
-                        let quality = ChordTheory.simplify(q, level)
-                        if instrument == "guitar" {
-                            GuitarDiagram(shape: ChordTheory.guitarShape(root: root, quality: quality)).frame(width: 90, height: 104)
-                        } else if instrument == "bass" {
-                            GuitarDiagram(shape: ChordTheory.bassShape(root: root, quality: quality, strings: g.settings.bassStrings))
-                                .frame(width: g.settings.bassStrings == 5 ? 76 : 62, height: 104)
-                        } else if instrument == "ukulele" {
-                            GuitarDiagram(shape: ChordTheory.ukuleleShape(root: root, quality: quality)).frame(width: 70, height: 104)
-                        } else {
-                            PianoDiagram(notes: ChordTheory.notes(root: ((r + p.practice.semitones) % 12 + 12) % 12, quality: quality))
-                                .frame(width: 150, height: 60)
-                        }
+                        ChordDiagram(instrument: instrument, root: ((r + p.practice.semitones - capo) % 12 + 12) % 12,
+                                     soundingRoot: ((r + p.practice.semitones) % 12 + 12) % 12,
+                                     quality: ChordTheory.simplify(q, level), bassStrings: g.settings.bassStrings)
                     }
                 }
                 Picker("", selection: $instrument) {
@@ -100,10 +90,10 @@ struct ChordsPanel: View {
                     Button("Export chart…") {
                         ChordChart.save(title: p.title, analysis: a, chords: chords,
                                         options: .init(transpose: p.practice.semitones, capo: capo, level: level, flats: flats),
-                                        model: model)
+                                        settings: g.settings, model: model)
                     }
                     .buttonStyle(PillButtonStyle()).fixedSize()
-                    .help("Save the whole song's chords, bar by bar, as a PDF or text file")
+                    .help("Save the chord chart, or a full report with lyrics, chords, diagrams and scales")
                 }
             }
             .padding(.horizontal, 14).padding(.bottom, 12)
@@ -213,6 +203,30 @@ struct ScaleStrip: View {
         .padding(.horizontal, 16).padding(.vertical, 10)
         .background(Theme.surface)
         .onChange(of: model.openSongID) { index = 0 }
+    }
+}
+
+/// One chord's diagram for the chosen instrument: `root` is the shape played (after any capo),
+/// `soundingRoot` the chord as it sounds, which is what a piano shows.
+struct ChordDiagram: View {
+    let instrument: String
+    let root: Int
+    let soundingRoot: Int
+    let quality: String
+    let bassStrings: Int
+
+    var body: some View {
+        switch instrument {
+        case "bass":
+            GuitarDiagram(shape: ChordTheory.bassShape(root: root, quality: quality, strings: bassStrings))
+                .frame(width: bassStrings == 5 ? 76 : 62, height: 104)
+        case "ukulele":
+            GuitarDiagram(shape: ChordTheory.ukuleleShape(root: root, quality: quality)).frame(width: 70, height: 104)
+        case "piano":
+            PianoDiagram(notes: ChordTheory.notes(root: soundingRoot, quality: quality)).frame(width: 150, height: 60)
+        default:
+            GuitarDiagram(shape: ChordTheory.guitarShape(root: root, quality: quality)).frame(width: 90, height: 104)
+        }
     }
 }
 

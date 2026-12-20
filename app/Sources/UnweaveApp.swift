@@ -41,7 +41,7 @@ struct UnweaveApp: App {
                 Button("Transcribe Lyrics") { if let id { model.transcribeLyrics(id) } }
                     .disabled(!ready || model.song(id)?.lyricsStatus == "running")
                 GuitarSongButton(model: model, guitar: guitar)
-                Button("Export Chord Chart…") { model.exportChordChart() }
+                Button("Export Chord Chart…") { model.exportChordChart(guitar.settings) }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                     .disabled(model.player.analysis == nil)
                 Divider()

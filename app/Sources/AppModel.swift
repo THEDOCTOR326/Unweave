@@ -442,8 +442,8 @@ final class AppModel {
 
     // MARK: chord chart
 
-    /// Saves the open song's chord chart in the current key and chord style (no capo from the menu).
-    @MainActor func exportChordChart() {
+    /// Saves the open song's chord chart or full report in the current key and chord style (no capo from the menu).
+    @MainActor func exportChordChart(_ settings: GuitarSettings) {
         guard let a = player.analysis else { return }
         var chords = a.chords
         if let s = song(openSongID) {
@@ -456,7 +456,8 @@ final class AppModel {
         let level = ChordLevel(rawValue: UserDefaults.standard.string(forKey: "chordLevel") ?? "") ?? .basic
         let flats = ChordTheory.useFlats(keyRoot: a.key.root, mode: a.key.mode, transpose: player.practice.semitones)
         ChordChart.save(title: player.title, analysis: a, chords: chords,
-                        options: .init(transpose: player.practice.semitones, capo: 0, level: level, flats: flats), model: self)
+                        options: .init(transpose: player.practice.semitones, capo: 0, level: level, flats: flats),
+                        settings: settings, model: self)
     }
 
     // MARK: part clean-up
