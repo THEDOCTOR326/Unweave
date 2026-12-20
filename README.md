@@ -25,7 +25,9 @@ on how many songs you split.
 
 ## Install
 
-1. Download `Unweave-<version>.zip` from the [Releases page](../../releases/latest).
+1. Download **[Unweave-for-Mac.zip](../../releases/latest/download/Unweave-for-Mac.zip)**, the latest version.
+   On the [Releases page](../../releases/latest) it's the file of that name under **Assets**; the two
+   "Source code" files there are the code, with no app inside.
 2. Double-click the zip to unzip it, and drag **Unweave** into your **Applications** folder.
 3. Open Unweave. macOS will say it can't check the app for malicious software, because Unweave isn't
    signed with a paid Apple developer account. Click **Done**, then:
