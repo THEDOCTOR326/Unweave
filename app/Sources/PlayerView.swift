@@ -162,10 +162,11 @@ struct TimelineStrip: View {
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 10).fill(Theme.surface)
                 VStack(spacing: 4) {
-                    SectionLane(width: w).frame(height: 18)
+                    // Full width from the left edge: sized by their own labels, the lanes were centred and drawn too far right.
+                    SectionLane(width: w).frame(width: w, height: 18, alignment: .leading)
                     WaveformCanvas(peaks: p.overview.isEmpty ? (p.peaks.values.first ?? []) : p.overview, color: Theme.accent.opacity(0.85))
                         .frame(height: 86)
-                    ChordLane(width: w).frame(height: 24)
+                    ChordLane(width: w).frame(width: w, height: 24, alignment: .leading)
                 }
                 .padding(.vertical, 8)
                 LoopOverlay(width: w, height: geo.size.height)

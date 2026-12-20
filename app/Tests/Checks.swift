@@ -465,6 +465,19 @@ struct Checks {
             check(blue.2 > blue.0 && blue.2 > blue.1, "a blue accent's words stay blue")
         }
 
+        // Clicking a chord, lyric line, section or marker shows that one, not the one before it:
+        // the playhead never lands before the time clicked, and never past the song's last sample.
+        do {
+            let sr = 44100.0, duration = 180.0
+            var early: [Double] = []
+            // beat-tracker times (hop 512 at 22.05 kHz), plus awkward decimals
+            let times = (1..<4000).map { Double($0) * 512 / 22050 } + [12.3456789, 0.1, 61.07, 99.999999, 1.0 / 3]
+            for t in times where Double(PlayerEngine.seekFrame(t, duration: duration, sr: sr)) / sr < t { early.append(t) }
+            check(early.isEmpty, "a seek never lands before the time clicked (\(early.count) of \(times.count) early, e.g. \(early.first ?? 0))")
+            check(PlayerEngine.seekFrame(duration, duration: duration, sr: sr) == Int(duration * sr), "a seek to the end lands on the last sample")
+            check(PlayerEngine.seekFrame(-3, duration: duration, sr: sr) == 0, "a seek before the start lands on the first sample")
+        }
+
         exit(failed == 0 ? 0 : 1)
     }
 }

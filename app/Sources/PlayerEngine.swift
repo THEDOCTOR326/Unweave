@@ -269,8 +269,14 @@ final class PlayerEngine {
 
     func togglePlay() { isPlaying ? pause() : play() }
 
+    /// The sample a seek to `t` lands on: rounded up, so the playhead is never before `t`
+    /// (rounding down showed the chord or lyric line before the one clicked).
+    static func seekFrame(_ t: Double, duration: Double, sr: Double) -> Int {
+        min(Int((max(0, t) * sr).rounded(.up)), Int((duration * sr).rounded()))
+    }
+
     func seek(to t: Double) {
-        let f = Int(max(0, min(duration, t)) * sr)
+        let f = Self.seekFrame(t, duration: duration, sr: sr)
         state.pendingSeek = f
         state.ended = false
         currentTime = Double(f) / sr
