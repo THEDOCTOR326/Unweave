@@ -28,6 +28,9 @@ enum GuitarColours {
     }
 
     static func of(degree: String) -> Color { of(Guitar.role(degree)) }
+
+    /// Whether a dot's note name is drawn in black (else white).
+    static func inkIsBlack(on fill: (Double, Double, Double)) -> Bool { Contrast.ratio((0, 0, 0), fill) > Contrast.ratio((1, 1, 1), fill) }
 }
 
 /// Note names for a set of degrees over a root, keyed by pitch class.
@@ -93,7 +96,7 @@ struct FretboardView: View {
     /// A dot's note name in black or white, whichever the dot's colour needs in this mode.
     private func labelInk(on fill: Color, _ env: EnvironmentValues) -> Color {
         let c = fill.resolve(in: env)
-        return Contrast.darkTextReadsBetter(on: (Double(c.red), Double(c.green), Double(c.blue))) ? .black : .white
+        return GuitarColours.inkIsBlack(on: (Double(c.red), Double(c.green), Double(c.blue))) ? .black : .white
     }
 
     private func fretCentre(_ g: Geo, _ f: Int) -> CGFloat {
@@ -166,7 +169,7 @@ struct FretboardView: View {
             let hl = highlightString == s
             ctx.stroke(path, with: .color(hl ? Theme.accent : Theme.muted.opacity(0.8)), lineWidth: hl ? 2.5 : 0.8 + CGFloat(n - 1 - s) * 0.25)
             let name = Guitar.rootNames[tuning.notes[s] % 12]
-            ctx.draw(Text(muted.contains(s) ? "×" : name).font(.system(size: 11, weight: .medium)).foregroundColor(hl ? Theme.accent : Theme.muted),
+            ctx.draw(Text(muted.contains(s) ? "×" : name).font(.system(size: 11, weight: .medium)).foregroundColor(hl ? Theme.accentText : Theme.muted),
                      at: point(g, string: s, along: nameSpace / 2))
         }
         // dots

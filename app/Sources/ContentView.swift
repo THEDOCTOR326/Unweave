@@ -47,7 +47,7 @@ struct ContentView: View {
                     .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
                     .background(Theme.accent.opacity(0.08))
                     .overlay(Label("Drop to add songs", systemImage: "tray.and.arrow.down.fill")
-                        .font(.title2.weight(.semibold)).foregroundStyle(Theme.accent))
+                        .font(.title2.weight(.semibold)).foregroundStyle(Theme.accentText))
                     .padding(12)
                     .allowsHitTesting(false)
             }
@@ -133,7 +133,7 @@ struct Sidebar: View {
             VStack(alignment: .leading, spacing: 4) {
                 let busy = model.songs.filter { $0.status.isBusy }.count
                 if busy > 0 {
-                    Label("\(busy) in progress", systemImage: "gearshape.2").font(.caption).foregroundStyle(Theme.accent)
+                    Label("\(busy) in progress", systemImage: "gearshape.2").font(.caption).foregroundStyle(Theme.accentText)
                 }
                 if case .guitar = model.sidebar { StreakLabel() }
                 Label("Everything stays on this Mac", systemImage: "lock.shield").font(.caption).foregroundStyle(Theme.muted)

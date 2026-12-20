@@ -431,6 +431,40 @@ struct Checks {
         check(PartGlyph.of(.kick) == .drums && PartGlyph.of(.cymbals) == .drums && PartGlyph.of(.bass) == .bass
               && PartGlyph.of(.guitar) == .guitar && PartGlyph.of(.vocals) == nil, "drums, bass and guitar get their own icons")
 
+        // Words in success, error and fretboard-dot colours read in both modes.
+        do {
+            for dark in [false, true] {
+                let mode = dark ? "dark" : "light"
+                for (fn, fg) in [("success text", Palette.success), ("error text", Palette.danger)] {
+                    for (bn, bg) in [("content", Palette.bg), ("panel", Palette.surface)] {
+                        let r = Contrast.ratio(Palette.rgb(fg, dark: dark), Palette.rgb(bg, dark: dark))
+                        check(r >= 4.5, "\(fn) on \(bn) reads in \(mode) (\(String(format: "%.1f", r)):1)")
+                    }
+                }
+                let dots = [Palette.fretRoot, Palette.fretThird, Palette.fretFifth, Palette.fretSeventh, Palette.fretOther] + Palette.fretExtra
+                for (i, dot) in dots.enumerated() {
+                    let c = Palette.rgb(dot, dark: dark)
+                    let ink: (Double, Double, Double) = GuitarColours.inkIsBlack(on: c) ? (0, 0, 0) : (1, 1, 1)
+                    let r = Contrast.ratio(ink, c)
+                    check(r >= 4.5, "note names on fretboard dot \(i) read in \(mode) (\(String(format: "%.1f", r)):1)")
+                }
+            }
+        }
+
+        // Words in the accent colour read on panels whatever accent the Mac uses, and a blue accent stays blue.
+        do {
+            for dark in [false, true] {
+                let panel = Palette.rgb(Palette.surface, dark: dark)
+                let accents: [(String, (Double, Double, Double))] = [("blue", (0.0, 0.48, 1.0)), ("yellow", (1.0, 0.8, 0.0)), ("graphite", (0.55, 0.55, 0.57))]
+                for (an, a) in accents {
+                    let r = Contrast.ratio(Palette.readableText(a, on: panel, dark: dark), panel)
+                    check(r >= 4.5, "a \(an) accent's words read on panels in \(dark ? "dark" : "light") (\(String(format: "%.1f", r)):1)")
+                }
+            }
+            let blue = Palette.readableText((0.0, 0.48, 1.0), on: Palette.rgb(Palette.surface, dark: false), dark: false)
+            check(blue.2 > blue.0 && blue.2 > blue.1, "a blue accent's words stay blue")
+        }
+
         exit(failed == 0 ? 0 : 1)
     }
 }

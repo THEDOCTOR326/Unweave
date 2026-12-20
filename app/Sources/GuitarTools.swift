@@ -94,7 +94,7 @@ struct MapsScreen: View {
                     if g.progress.maps.isEmpty { Text("None yet").foregroundStyle(Theme.muted) }
                     ForEach(g.progress.maps) { m in
                         Button(m.name) { map = m; exported = nil }.buttonStyle(.plain)
-                            .foregroundStyle(m.id == map.id ? Theme.accent : Theme.text)
+                            .foregroundStyle(m.id == map.id ? Theme.accentText : Theme.text)
                             .contextMenu { Button("Delete", role: .destructive) { g.progress.maps.removeAll { $0.id == m.id } } }
                     }
                 }

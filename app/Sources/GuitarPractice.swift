@@ -49,7 +49,7 @@ struct DrillsScreen: View {
             } else if let r = result {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(r.score) of \(GuitarDrill.rounds) in \(Int(r.seconds)) seconds").font(.system(size: 26, weight: .bold))
-                    if r.best { Label("New personal best", systemImage: "star.fill").foregroundStyle(Theme.accent) }
+                    if r.best { Label("New personal best", systemImage: "star.fill").foregroundStyle(Theme.accentText) }
                     Button("Again") { start() }
                 }
             } else {
@@ -140,7 +140,7 @@ struct ExercisesScreen: View {
                             HStack {
                                 Text(e.name)
                                 Spacer()
-                                if let b = g.progress.exerciseBests[g.bestKey(e.id)] { Text("\(b)").font(.caption).foregroundStyle(Theme.accent) }
+                                if let b = g.progress.exerciseBests[g.bestKey(e.id)] { Text("\(b)").font(.caption).foregroundStyle(Theme.accentText) }
                             }
                             .tag(e.id)
                         }
@@ -228,7 +228,7 @@ struct TodayScreen: View {
     private func card(_ step: String, _ title: String, _ detail: String, _ button: String, _ go: @escaping () -> Void) -> some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(step.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+                Text(step.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(Theme.accentText)
                 Text(title).font(.system(size: 17, weight: .semibold))
                 Text(detail).foregroundStyle(Theme.muted)
             }
@@ -272,7 +272,7 @@ struct ProgressScreen: View {
                 let tempos = g.progress.exerciseBests.filter { $0.key.hasSuffix("|bass") == g.isBass }.sorted { $0.key < $1.key }
                 if tempos.isEmpty { Text("Mark an exercise as clean to see it here.").foregroundStyle(Theme.muted) }
                 ForEach(tempos, id: \.key) { e in
-                    HStack { Text(e.key.replacingOccurrences(of: "|bass", with: "")).frame(width: 300, alignment: .leading); Text("\(e.value) BPM").foregroundStyle(Theme.accent) }
+                    HStack { Text(e.key.replacingOccurrences(of: "|bass", with: "")).frame(width: 300, alignment: .leading); Text("\(e.value) BPM").foregroundStyle(Theme.accentText) }
                 }
             }
             VStack(alignment: .leading, spacing: 6) {

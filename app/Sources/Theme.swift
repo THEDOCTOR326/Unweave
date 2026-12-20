@@ -39,6 +39,29 @@ enum Palette {
         }
         return darkText ? .black : .white
     }
+    /// The accent for words: deepened (light) or lightened (dark) just enough to read on panels, whatever accent the Mac uses.
+    static let accentText = NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        var a = (0.0, 0.48, 1.0)
+        appearance.performAsCurrentDrawingAppearance {
+            if let s = NSColor.controlAccentColor.usingColorSpace(.sRGB) { a = (Double(s.redComponent), Double(s.greenComponent), Double(s.blueComponent)) }
+        }
+        let c = readableText(a, on: rgb(surface, dark: dark), dark: dark)
+        return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
+    }
+
+    /// Mixes a colour toward black (light mode) or white (dark mode) in 5% steps until it reads at 4.5:1 on `bg`.
+    static func readableText(_ c: (Double, Double, Double), on bg: (Double, Double, Double), dark: Bool) -> (Double, Double, Double) {
+        let t = dark ? 1.0 : 0.0
+        var out = c
+        for step in 0...20 {
+            let k = Double(step) / 20
+            out = (c.0 + (t - c.0) * k, c.1 + (t - c.1) * k, c.2 + (t - c.2) * k)
+            if Contrast.ratio(out, bg) >= 4.5 { break }
+        }
+        return out
+    }
+
     // Fretboard notes: the root never follows the accent, so it can't be mistaken for a third.
     static let fretRoot = adaptive(0xE8503A, 0xFF6A4D)
     static let fretThird = adaptive(0x1E7CF0, 0x5AB8FF)
@@ -47,8 +70,9 @@ enum Palette {
     static let fretOther = adaptive(0xA08C72, 0xD8C8B4)
     static let fretExtra = [adaptive(0xC99700, 0xFFD166), adaptive(0xE0457B, 0xFF6F91), adaptive(0x1A9E93, 0x4FD1C5)]
 
-    static let danger = NSColor.systemRed
-    static let success = NSColor.systemGreen
+    // Apple's red and green are too pale for words on white; these are the same hues, deep enough to read.
+    static let danger = adaptive(0xD70015, 0xFF6961)
+    static let success = adaptive(0x1F7A35, 0x30D158)
     static let solo = NSColor.systemYellow
 }
 
@@ -112,6 +136,7 @@ enum Theme {
     static let muted = Color(nsColor: Palette.muted)
     static let accent = Color(nsColor: Palette.accent)
     static let onAccent = Color(nsColor: Palette.onAccent)
+    static let accentText = Color(nsColor: Palette.accentText)
     static let danger = Color(nsColor: Palette.danger)
     static let success = Color(nsColor: Palette.success)
     static let solo = Color(nsColor: Palette.solo)

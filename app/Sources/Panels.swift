@@ -31,7 +31,7 @@ struct ChordsPanel: View {
                     let cur = idx.map { chords[$0] }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("NOW").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
-                        Text(label(cur, flats)).font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(Theme.accent)
+                        Text(label(cur, flats)).font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(Theme.accentText)
                             .minimumScaleFactor(0.5).lineLimit(1)
                         if instrument == "bass" {
                             Picker("Bass strings", selection: Bindable(g).settings.bassStrings) { Text("4 strings").tag(4); Text("5 strings").tag(5) }
@@ -268,13 +268,15 @@ struct PianoDiagram: View {
             for o in 0..<2 {
                 for (i, n) in whites.enumerated() {
                     let r = CGRect(x: CGFloat(o * 7 + i) * ww, y: 0, width: ww - 1, height: size.height)
-                    ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(set.contains(n) ? Theme.accent : Theme.text))
+                    let key = Path(roundedRect: r, cornerRadius: 2) // real key colours in both modes
+                    ctx.fill(key, with: .color(set.contains(n) ? Theme.accent : .white))
+                    ctx.stroke(key, with: .color(Theme.borderInput), lineWidth: 0.5)
                 }
             }
             for o in 0..<2 {
                 for (n, pos) in blacks {
                     let r = CGRect(x: (CGFloat(o * 7) + pos) * ww - ww * 0.3, y: 0, width: ww * 0.6, height: size.height * 0.6)
-                    ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(set.contains(n) ? Theme.accent : Theme.bg))
+                    ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(set.contains(n) ? Theme.accent : .black))
                 }
             }
         }
@@ -359,10 +361,10 @@ struct LyricsPanel: View {
         Group {
             if active, !line.words.isEmpty {
                 line.words.reduce(Text("")) { acc, w in
-                    acc + Text(w.text + " ").foregroundColor(w.start <= t ? Theme.accent : Theme.text)
+                    acc + Text(w.text + " ").foregroundColor(w.start <= t ? Theme.accentText : Theme.text)
                 }
             } else {
-                Text(line.text).foregroundColor(past ? Theme.muted : (active ? Theme.accent : Theme.text.opacity(0.8)))
+                Text(line.text).foregroundColor(past ? Theme.muted : (active ? Theme.accentText : Theme.text.opacity(0.8)))
             }
         }
         .font(.system(size: active ? 20 : 16, weight: active ? .bold : .medium))
@@ -529,7 +531,7 @@ struct MarkersGroup: View {
             ForEach(model.openMarkers) { m in
                 HStack(spacing: 8) {
                     Button(Theme.time(m.time)) { p.seek(to: m.time) }
-                        .buttonStyle(.plain).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.accent)
+                        .buttonStyle(.plain).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.accentText)
                     Text(m.label).font(.system(size: 13)).lineLimit(1)
                     Spacer()
                     Button { nameText = m.label; renaming = m } label: { Image(systemName: "pencil") }

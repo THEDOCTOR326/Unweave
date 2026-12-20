@@ -97,7 +97,7 @@ struct PlayerHeader: View {
                     if let a = song?.artist, !a.isEmpty { Text(a) }
                     if let s = song, s.status.isBusy {
                         ProgressView().controlSize(.small)
-                        Text("\(s.stage ?? "Working…") · playing the original meanwhile").foregroundStyle(Theme.accent)
+                        Text("\(s.stage ?? "Working…") · playing the original meanwhile").foregroundStyle(Theme.accentText)
                     }
                 }.font(.caption).foregroundStyle(Theme.muted)
             }
@@ -376,15 +376,15 @@ struct StemRow: View {
                 let midiState = model.writingMIDI(kind)
                 if midiState.running || midiState.waiting {
                     Text(midiState.running ? "Writing MIDI \(Int(model.cleanProgress * 100))%" : "Waiting to write MIDI")
-                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accent)
+                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accentText)
                 } else if let what = model.cleaning(kind) {
                     Text(model.isCleaningNow(kind) ? "Cleaning \(Int(model.cleanProgress * 100))%" : "Waiting to clean (\(what))")
-                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accent)
+                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accentText)
                 } else if let done = model.song(model.openSongID)?.cleanups?[kind.rawValue], !done.isEmpty {
                     Text("no " + done.joined(separator: ", no ")).font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.success)
                         .help("Cleaned up. Right-click to undo.")
                 } else if m.cueOnly && p.outputPlan.cue {
-                    Text("cue feed only").font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accent)
+                    Text("cue feed only").font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accentText)
                         .help("Plays only on the cue outputs. Right-click to change.")
                 }
             }
@@ -481,13 +481,13 @@ struct TransportBar: View {
         HStack(spacing: compact ? 8 : 12) {
             HStack(spacing: 8) {
                 Button { p.toStart() } label: { Image(systemName: "backward.end.fill") }.buttonStyle(.plain).help("Go to start (Return)")
-                if !compact { Button { p.skip(-5) } label: { Image(systemName: "gobackward.5") }.buttonStyle(.plain) }
+                if !compact { Button { p.skip(-5) } label: { Image(systemName: "gobackward.5") }.buttonStyle(.plain).help("Back 5 seconds").accessibilityLabel("Back 5 seconds") }
                 Button { p.togglePlay() } label: {
                     Image(systemName: p.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 18, weight: .bold)).frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.accent)).foregroundStyle(Theme.onAccent)
                 }.buttonStyle(.plain).help("Play / pause (space)")
-                if !compact { Button { p.skip(5) } label: { Image(systemName: "goforward.5") }.buttonStyle(.plain) }
+                if !compact { Button { p.skip(5) } label: { Image(systemName: "goforward.5") }.buttonStyle(.plain).help("Forward 5 seconds").accessibilityLabel("Forward 5 seconds") }
             }
             .font(.system(size: 15))
             VStack(alignment: .leading, spacing: 1) {
@@ -553,15 +553,17 @@ struct StepperControl: View {
     var body: some View {
         HStack(spacing: 4) {
             Button(action: minus) { Image(systemName: "minus") }.buttonStyle(PillButtonStyle())
+                .help("Lower \(title.lowercased())").accessibilityLabel("Lower \(title.lowercased())")
             VStack(spacing: 0) {
                 Text(title).font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
                 Text(value).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(active ? Theme.accent : Theme.text)
+                    .foregroundStyle(active ? Theme.accentText : Theme.text)
             }
             .frame(width: 58)
             .onTapGesture(count: 2, perform: reset)
             .help("Double-click to reset")
             Button(action: plus) { Image(systemName: "plus") }.buttonStyle(PillButtonStyle())
+                .help("Raise \(title.lowercased())").accessibilityLabel("Raise \(title.lowercased())")
         }
         .fixedSize()
     }
