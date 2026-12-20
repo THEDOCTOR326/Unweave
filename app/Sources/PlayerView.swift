@@ -4,6 +4,13 @@ import SwiftUI
 enum InspectorTab: String, CaseIterable, Identifiable {
     case chords = "Chords", lyrics = "Lyrics", practice = "Practice"
     var id: String { rawValue }
+    var icon: String {
+        switch self {
+        case .chords: return "pianokeys"
+        case .lyrics: return "text.quote"
+        case .practice: return "target"
+        }
+    }
 }
 
 struct PlayerView: View {
@@ -27,11 +34,24 @@ struct PlayerView: View {
                 Divider().overlay(Theme.border)
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
-                        Picker("", selection: $tab) {
-                            ForEach(InspectorTab.allCases) { Text($0.rawValue).tag($0) }
+                        // Icon above word, as macOS's segmented control shows only one of the two.
+                        HStack(spacing: 2) {
+                            ForEach(InspectorTab.allCases) { t in
+                                Button { tab = t } label: {
+                                    VStack(spacing: 2) {
+                                        Image(systemName: t.icon).font(.system(size: 13))
+                                        Text(t.rawValue).font(.system(size: 10, weight: .medium))
+                                    }
+                                    .frame(maxWidth: .infinity).padding(.vertical, 4)
+                                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tab == t ? Theme.raised : .clear))
+                                    .foregroundStyle(tab == t ? Theme.text : Theme.muted)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(tab == t ? .isSelected : [])
+                            }
                         }
-                        .pickerStyle(.segmented).labelsHidden()
-                        Toggle(isOn: Bindable(model).scalesOpen) { Label("Scales", systemImage: "guitars") }
+                        Toggle(isOn: Bindable(model).scalesOpen) { Label("Scales", systemImage: "music.quarternote.3") }
                             .toggleStyle(.button)
                             .help(model.scalesOpen ? "Hide the scales" : "Show scales for this song's key")
                     }
@@ -77,7 +97,7 @@ struct PlayerHeader: View {
                     if let a = song?.artist, !a.isEmpty { Text(a) }
                     if let s = song, s.status.isBusy {
                         ProgressView().controlSize(.small)
-                        Text("\(s.stage ?? "Working…") · playing the original meanwhile").foregroundStyle(Theme.accent)
+                        Text("\(s.stage ?? "Working…") · playing the original meanwhile").foregroundStyle(Theme.accentText)
                     }
                 }.font(.caption).foregroundStyle(Theme.muted)
             }
@@ -142,10 +162,11 @@ struct TimelineStrip: View {
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 10).fill(Theme.surface)
                 VStack(spacing: 4) {
-                    SectionLane(width: w).frame(height: 18)
+                    // Full width from the left edge: sized by their own labels, the lanes were centred and drawn too far right.
+                    SectionLane(width: w).frame(width: w, height: 18, alignment: .leading)
                     WaveformCanvas(peaks: p.overview.isEmpty ? (p.peaks.values.first ?? []) : p.overview, color: Theme.accent.opacity(0.85))
                         .frame(height: 86)
-                    ChordLane(width: w).frame(height: 24)
+                    ChordLane(width: w).frame(width: w, height: 24, alignment: .leading)
                 }
                 .padding(.vertical, 8)
                 LoopOverlay(width: w, height: geo.size.height)
@@ -349,30 +370,34 @@ struct StemRow: View {
         let audible = anySolo ? m.solo : !m.mute
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(kind.color).frame(width: 4, height: 36)
-            Image(systemName: kind.symbol).foregroundStyle(kind.color).frame(width: 18)
+            PartIcon(kind: kind).foregroundStyle(kind.color).frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(kind.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                     .foregroundStyle(audible ? Theme.text : Theme.muted)
                 let midiState = model.writingMIDI(kind)
                 if midiState.running || midiState.waiting {
                     Text(midiState.running ? "Writing MIDI \(Int(model.cleanProgress * 100))%" : "Waiting to write MIDI")
-                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accent)
+                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accentText)
                 } else if let what = model.cleaning(kind) {
                     Text(model.isCleaningNow(kind) ? "Cleaning \(Int(model.cleanProgress * 100))%" : "Waiting to clean (\(what))")
-                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accent)
+                        .font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accentText)
                 } else if let done = model.song(model.openSongID)?.cleanups?[kind.rawValue], !done.isEmpty {
                     Text("no " + done.joined(separator: ", no ")).font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.success)
                         .help("Cleaned up. Right-click to undo.")
                 } else if m.cueOnly && p.outputPlan.cue {
-                    Text("cue feed only").font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accent)
+                    Text("cue feed only").font(.system(size: 9, weight: .medium)).foregroundStyle(Theme.accentText)
                         .help("Plays only on the cue outputs. Right-click to change.")
                 }
             }
             .frame(width: 104, alignment: .leading)
-            Button("M") { p.setMix(kind) { $0.mute.toggle() } }
+            Button { p.setMix(kind) { $0.mute.toggle() } } label: {
+                Image(systemName: m.mute ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 16)
+            }
                 .buttonStyle(PillButtonStyle(on: m.mute, tint: Theme.danger)).help("Mute")
-            Button("S") { p.setMix(kind) { $0.solo.toggle() } }
-                .buttonStyle(PillButtonStyle(on: m.solo, tint: Theme.hex(0xffd166))).help("Solo (⌥-click: solo only this)")
+                .accessibilityLabel("Mute \(kind.title)").accessibilityAddTraits(m.mute ? .isSelected : [])
+            Button { p.setMix(kind) { $0.solo.toggle() } } label: { Image(systemName: "headphones").frame(width: 16) }
+                .buttonStyle(PillButtonStyle(on: m.solo, tint: Theme.solo, onText: .black)).help("Solo (⌥-click: solo only this)")
+                .accessibilityLabel("Solo \(kind.title)").accessibilityAddTraits(m.solo ? .isSelected : [])
                 .simultaneousGesture(TapGesture().modifiers(.option).onEnded { p.soloOnly(kind) })
             Slider(value: Binding(get: { m.volume }, set: { v in p.setMix(kind) { $0.volume = v } }), in: 0...1.5)
                 .frame(minWidth: 70, maxWidth: 130).tint(kind.color)
@@ -457,13 +482,13 @@ struct TransportBar: View {
         HStack(spacing: compact ? 8 : 12) {
             HStack(spacing: 8) {
                 Button { p.toStart() } label: { Image(systemName: "backward.end.fill") }.buttonStyle(.plain).help("Go to start (Return)")
-                if !compact { Button { p.skip(-5) } label: { Image(systemName: "gobackward.5") }.buttonStyle(.plain) }
+                if !compact { Button { p.skip(-5) } label: { Image(systemName: "gobackward.5") }.buttonStyle(.plain).help("Back 5 seconds").accessibilityLabel("Back 5 seconds") }
                 Button { p.togglePlay() } label: {
                     Image(systemName: p.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 18, weight: .bold)).frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.accent)).foregroundStyle(Theme.onAccent)
                 }.buttonStyle(.plain).help("Play / pause (space)")
-                if !compact { Button { p.skip(5) } label: { Image(systemName: "goforward.5") }.buttonStyle(.plain) }
+                if !compact { Button { p.skip(5) } label: { Image(systemName: "goforward.5") }.buttonStyle(.plain).help("Forward 5 seconds").accessibilityLabel("Forward 5 seconds") }
             }
             .font(.system(size: 15))
             VStack(alignment: .leading, spacing: 1) {
@@ -529,15 +554,17 @@ struct StepperControl: View {
     var body: some View {
         HStack(spacing: 4) {
             Button(action: minus) { Image(systemName: "minus") }.buttonStyle(PillButtonStyle())
+                .help("Lower \(title.lowercased())").accessibilityLabel("Lower \(title.lowercased())")
             VStack(spacing: 0) {
                 Text(title).font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
                 Text(value).font(.system(size: 13, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(active ? Theme.accent : Theme.text)
+                    .foregroundStyle(active ? Theme.accentText : Theme.text)
             }
             .frame(width: 58)
             .onTapGesture(count: 2, perform: reset)
             .help("Double-click to reset")
             Button(action: plus) { Image(systemName: "plus") }.buttonStyle(PillButtonStyle())
+                .help("Raise \(title.lowercased())").accessibilityLabel("Raise \(title.lowercased())")
         }
         .fixedSize()
     }

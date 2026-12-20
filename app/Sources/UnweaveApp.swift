@@ -16,7 +16,6 @@ struct UnweaveApp: App {
                 .environment(model)
                 .environment(guitar)
                 .frame(minWidth: 1180, minHeight: 700)
-                .preferredColorScheme(.dark)
                 .onAppear {
                     model.player.onPersist = { [weak model] in model?.persistPractice() }
                     model.player.onNotice = { [weak model] in model?.showToast($0) }
@@ -42,7 +41,7 @@ struct UnweaveApp: App {
                 Button("Transcribe Lyrics") { if let id { model.transcribeLyrics(id) } }
                     .disabled(!ready || model.song(id)?.lyricsStatus == "running")
                 GuitarSongButton(model: model, guitar: guitar)
-                Button("Export Chord Chart…") { model.exportChordChart() }
+                Button("Export Chord Chart…") { model.exportChordChart(guitar.settings) }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                     .disabled(model.player.analysis == nil)
                 Divider()
@@ -84,13 +83,12 @@ struct UnweaveApp: App {
                 .environment(guitar)
                 .environment(model)
                 .frame(minWidth: 1050, minHeight: 680)
-                .preferredColorScheme(.dark)
         }
         .defaultSize(width: 1320, height: 860)
         .commandsRemoved() // its automatic Window menu item would repeat "Guitar in New Window"
 
         Settings {
-            SettingsView().environment(model).preferredColorScheme(.dark)
+            SettingsView().environment(model)
         }
     }
 }

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var model: AppModel?
+    func applicationWillFinishLaunching(_ notification: Notification) { Appearance.saved.apply() }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationWillTerminate(_ notification: Notification) { model?.persistPractice() }
     func application(_ application: NSApplication, open urls: [URL]) { model?.importFiles(urls) }

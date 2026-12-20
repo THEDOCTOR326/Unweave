@@ -10,31 +10,48 @@ enum ChordChart {
         var level = ChordLevel.full
         var flats = false
         var barsPerLine = 4
+        var instrument = "guitar" // the chord diagrams a PDF draws: one of diagramInstruments
     }
 
-    static func text(title: String, analysis a: Analysis, chords: [ChordSpan], options o: Options) -> String {
-        var out: [String] = [title]
+    static let diagramInstruments = ["guitar", "bass", "ukulele", "piano"]
+    static let footnote = "Made with Unweave. Chords are detected from the recording; check them by ear."
+
+    /// "Key: C major · 100 BPM · 4/4", plus any transposition and capo: the line under the title on every page.
+    static func meta(_ a: Analysis, _ o: Options) -> String {
         var meta = "Key: " + keyName(a.key, transpose: o.transpose, flats: o.flats)
         meta += " · \(Int(a.bpm.rounded())) BPM · \(a.beatsPerBar)/4"
         if o.transpose != 0 { meta += " · transposed \(o.transpose > 0 ? "+" : "")\(o.transpose)" }
         if o.capo > 0 { meta += " · capo \(o.capo) (shapes shown)" }
-        out.append(meta)
-        out.append("")
+        return meta
+    }
 
+    static func sections(_ a: Analysis) -> [SectionSpan] {
+        a.sections.isEmpty ? [SectionSpan(start: 0, end: a.duration, label: "Song")] : a.sections
+    }
+
+    /// Whether a bar or chord starting at `t` belongs to the section.
+    static func owns(_ s: SectionSpan, _ t: Double) -> Bool { t >= s.start - 0.05 && t < s.end - 0.05 }
+
+    /// "| C    | G    | Am   | F    |", a few bars to a line, every cell as wide as the longest label.
+    static func barLines(_ labels: [String], perLine: Int) -> [String] {
+        let width = max(6, (labels.map(\.count).max() ?? 4) + 2)
+        return stride(from: 0, to: labels.count, by: perLine).map { row in
+            let cells = labels[row..<min(row + perLine, labels.count)].map { " " + $0.padding(toLength: width - 1, withPad: " ", startingAt: 0) }
+            return "|" + cells.joined(separator: "|") + "|"
+        }
+    }
+
+    static func text(title: String, analysis a: Analysis, chords: [ChordSpan], options o: Options) -> String {
+        var out = [title, meta(a, o), ""]
         let bars = barChords(a, chords: chords, options: o)
-        let sections = a.sections.isEmpty ? [SectionSpan(start: 0, end: a.duration, label: "Song")] : a.sections
-        for sec in sections {
-            let inSec = bars.filter { $0.start >= sec.start - 0.05 && $0.start < sec.end - 0.05 }
+        for sec in sections(a) {
+            let inSec = bars.filter { owns(sec, $0.start) }
             guard !inSec.isEmpty else { continue }
             out.append("[\(sec.label)]")
-            let width = max(6, (inSec.map(\.label.count).max() ?? 4) + 2)
-            for row in stride(from: 0, to: inSec.count, by: o.barsPerLine) {
-                let cells = inSec[row..<min(row + o.barsPerLine, inSec.count)].map { " " + $0.label.padding(toLength: width - 1, withPad: " ", startingAt: 0) }
-                out.append("|" + cells.joined(separator: "|") + "|")
-            }
+            out += barLines(inSec.map(\.label), perLine: o.barsPerLine)
             out.append("")
         }
-        out.append("Made with Unweave. Chords are detected from the recording; check them by ear.")
+        out.append(footnote)
         return out.joined(separator: "\n")
     }
 
@@ -176,80 +193,97 @@ enum ChordChart {
         return names[((k.root + transpose) % 12 + 12) % 12] + (k.mode == "major" ? " major" : " minor")
     }
 
-    /// Letter-size PDF pages of the chart in a monospaced font.
-    static func pdf(_ chart: String) -> Data {
-        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let margin: CGFloat = 54
-        let data = NSMutableData()
-        var box = page
-        guard let consumer = CGDataConsumer(data: data as CFMutableData),
-              let ctx = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
-        let body = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
-        let bold = NSFont.monospacedSystemFont(ofSize: 11, weight: .bold)
-        let titleFont = NSFont.systemFont(ofSize: 18, weight: .bold)
-        let lines = chart.components(separatedBy: "\n")
-        var y = page.height - margin
-        func newPage() {
-            ctx.beginPDFPage(nil)
-            NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-            y = page.height - margin
-        }
-        newPage()
-        for (i, line) in lines.enumerated() {
-            let font = i == 0 ? titleFont : (line.hasPrefix("[") ? bold : body)
-            let h = font.ascender - font.descender + (i == 0 ? 8 : 4)
-            if y - h < margin { ctx.endPDFPage(); newPage() }
-            y -= h
-            NSAttributedString(string: line, attributes: [.font: font, .foregroundColor: NSColor.black])
-                .draw(at: CGPoint(x: margin, y: y))
-        }
-        ctx.endPDFPage()
-        ctx.closePDF()
-        NSGraphicsContext.current = nil
-        return data as Data
-    }
-
     @MainActor
-    static func save(title: String, analysis: Analysis, chords: [ChordSpan], options: Options, model: AppModel) {
+    static func save(title: String, analysis: Analysis, chords: [ChordSpan], options: Options, settings: GuitarSettings, model: AppModel) {
         let panel = NSSavePanel()
-        panel.title = "Save chord chart"
+        panel.title = "Export chords"
         panel.nameFieldStringValue = "\(title) (chords)"
-        let format = NSPopUpButton(frame: .zero, pullsDown: false)
-        format.addItems(withTitles: ["PDF", "Plain text", "MusicXML"])
-        format.target = FormatSwitcher.shared
-        format.action = #selector(FormatSwitcher.changed(_:))
-        FormatSwitcher.shared.panel = panel
-        let label = NSTextField(labelWithString: "Format:")
-        let row = NSStackView(views: [label, format])
-        row.edgeInsets = NSEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
-        panel.accessoryView = row
-        panel.allowedContentTypes = [.pdf]
+        let ui = ExportControls.shared
+        panel.accessoryView = ui.view(for: panel, instrument: UserDefaults.standard.string(forKey: "chordInstrument") ?? "guitar",
+                                      bassScales: settings.instrument == .bass)
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let chart = text(title: title, analysis: analysis, chords: chords, options: options)
+        let report = ui.content.indexOfSelectedItem == 1
+        var o = options
+        o.instrument = diagramInstruments[max(0, ui.diagrams.indexOfSelectedItem)]
+        var s = settings
+        s.instrument = ui.scales.indexOfSelectedItem == 1 ? .bass : .guitar
         do {
-            if ["musicxml", "xml"].contains(url.pathExtension.lowercased()) {
+            let ext = url.pathExtension.lowercased()
+            if report {
+                try reportPDF(title: title, analysis: analysis, chords: chords, lyrics: model.player.lyrics, options: o, settings: s)
+                    .write(to: url, options: .atomic)
+            } else if ["musicxml", "xml"].contains(ext) {
                 // notation and chart apps want the chords as they sound, so the capo is left out
-                var sounding = options; sounding.capo = 0
+                var sounding = o; sounding.capo = 0
                 try musicXML(title: title, analysis: analysis, chords: chords, options: sounding)
                     .write(to: url, atomically: true, encoding: .utf8)
-            } else if url.pathExtension.lowercased() == "pdf" {
-                try pdf(chart).write(to: url, options: .atomic)
+            } else if ext == "pdf" {
+                try chartPDF(title: title, analysis: analysis, chords: chords, options: o, settings: s).write(to: url, options: .atomic)
             } else {
-                try chart.write(to: url, atomically: true, encoding: .utf8)
+                try text(title: title, analysis: analysis, chords: chords, options: o).write(to: url, atomically: true, encoding: .utf8)
             }
-            model.showToast("Chord chart saved.")
+            model.showToast(report ? "Song report saved." : "Chord chart saved.")
         } catch {
-            model.showToast("Couldn't save the chart: \(error.localizedDescription)")
+            model.showToast("Couldn't save: \(error.localizedDescription)")
         }
+    }
+
+    enum Content { case chart, report }
+
+    /// What the save window offers for a choice: a report is always a PDF with diagrams and scales;
+    /// a chart has diagrams only as a PDF, and never scales.
+    struct ExportState: Equatable {
+        var format: Int // 0 PDF, 1 plain text, 2 MusicXML
+        var formatEnabled: Bool
+        var diagramsEnabled: Bool
+        var scalesEnabled: Bool
+    }
+
+    static func exportState(content: Content, format: Int) -> ExportState {
+        let f = max(0, min(2, format))
+        return content == .report ? ExportState(format: 0, formatEnabled: false, diagramsEnabled: true, scalesEnabled: true)
+                                  : ExportState(format: f, formatEnabled: true, diagramsEnabled: f == 0, scalesEnabled: false)
     }
 }
 
-/// Swaps the save panel's file type when the format pop-up changes.
-final class FormatSwitcher: NSObject {
-    static let shared = FormatSwitcher()
-    weak var panel: NSSavePanel?
+/// The save window's choices: what to export, its format, and the instrument the diagrams and scales are drawn for.
+final class ExportControls: NSObject {
+    static let shared = ExportControls()
     static let musicXMLType = UTType(filenameExtension: "musicxml", conformingTo: .xml) ?? .xml
-    @objc func changed(_ sender: NSPopUpButton) {
-        panel?.allowedContentTypes = [[.pdf], [.plainText], [Self.musicXMLType]][max(0, min(2, sender.indexOfSelectedItem))]
+    weak var panel: NSSavePanel?
+    let content = NSPopUpButton(frame: .zero, pullsDown: false)
+    let format = NSPopUpButton(frame: .zero, pullsDown: false)
+    let diagrams = NSPopUpButton(frame: .zero, pullsDown: false)
+    let scales = NSPopUpButton(frame: .zero, pullsDown: false)
+
+    func view(for panel: NSSavePanel, instrument: String, bassScales: Bool) -> NSView {
+        self.panel = panel
+        for (popup, titles) in [(content, ["Chord chart", "Full report (lyrics, chords, diagrams, scales)"]),
+                                (format, ["PDF", "Plain text", "MusicXML"]),
+                                (diagrams, ["Guitar", "Bass", "Ukulele", "Piano"]), (scales, ["Guitar", "Bass"])] {
+            popup.removeAllItems(); popup.addItems(withTitles: titles)
+        }
+        diagrams.selectItem(at: ChordChart.diagramInstruments.firstIndex(of: instrument) ?? 0)
+        scales.selectItem(at: bassScales ? 1 : 0)
+        for p in [content, format] { p.target = self; p.action = #selector(changed(_:)) }
+        let label = { (s: String) in NSTextField(labelWithString: s) }
+        let grid = NSGridView(views: [[label("Export:"), content], [label("Format:"), format],
+                                      [label("Chord diagrams:"), diagrams], [label("Scales for:"), scales]])
+        grid.column(at: 0).xPlacement = .trailing
+        grid.rowAlignment = .firstBaseline
+        let box = NSStackView(views: [grid])
+        box.edgeInsets = NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
+        changed(nil)
+        return box
+    }
+
+    @objc func changed(_ sender: Any?) {
+        let report = content.indexOfSelectedItem == 1
+        let s = ChordChart.exportState(content: report ? .report : .chart, format: format.indexOfSelectedItem)
+        format.selectItem(at: s.format)
+        format.isEnabled = s.formatEnabled
+        diagrams.isEnabled = s.diagramsEnabled
+        scales.isEnabled = s.scalesEnabled
+        panel?.allowedContentTypes = [[.pdf], [.plainText], [Self.musicXMLType]][s.format]
     }
 }

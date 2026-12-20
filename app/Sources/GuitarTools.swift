@@ -94,7 +94,7 @@ struct MapsScreen: View {
                     if g.progress.maps.isEmpty { Text("None yet").foregroundStyle(Theme.muted) }
                     ForEach(g.progress.maps) { m in
                         Button(m.name) { map = m; exported = nil }.buttonStyle(.plain)
-                            .foregroundStyle(m.id == map.id ? Theme.accent : Theme.text)
+                            .foregroundStyle(m.id == map.id ? Theme.accentText : Theme.text)
                             .contextMenu { Button("Delete", role: .destructive) { g.progress.maps.removeAll { $0.id == m.id } } }
                     }
                 }
@@ -203,8 +203,9 @@ struct MapsScreen: View {
     }
 }
 
-/// A map drawn on the fretboard, light on dark in the window and dark on white when printed.
+/// A map drawn on the fretboard, in the window's colours, and dark on white when printed.
 struct MapCanvas: View {
+    @Environment(\.colorScheme) private var scheme
     let map: GuitarMap
     let tuning: Guitar.Tuning
     var leftHanded = false
@@ -228,7 +229,7 @@ struct MapCanvas: View {
         }
         FretboardView(tuning: tuning, frets: map.lastFret, leftHanded: leftHanded, vertical: map.vertical, dots: shown, muted: map.muted,
                       ink: printing ? .black : Theme.text, summary: "\(map.name): \(map.dots.count) dots", onTap: onTap)
-            .colorScheme(printing ? .light : .dark)
+            .colorScheme(printing ? .light : scheme)
             .background(printing ? Color.white : Color.clear)
     }
 }

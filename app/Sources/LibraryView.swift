@@ -92,6 +92,7 @@ struct SongRow: View {
                 Button("Delete", role: .destructive) { model.delete(song.id) }
             } label: { Image(systemName: "ellipsis.circle") }
                 .menuStyle(.borderlessButton).frame(width: 28)
+                .help("More").accessibilityLabel("More for \(song.title)")
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 10).fill(hover ? Theme.raised : Theme.surface))

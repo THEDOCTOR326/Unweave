@@ -99,6 +99,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var modelsSize: Int64 = 0
     @State private var librarySize: Int64 = 0
+    @AppStorage(Appearance.key) private var appearance = Appearance.light.rawValue
     @AppStorage("downloadFormat") private var downloadFormat = ExportFormat.alac.rawValue
     @AppStorage("downloadFolder") private var downloadFolder = ""
     @State private var downloaderVersion = "…"
@@ -107,6 +108,13 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("Appearance") {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: appearance) { _, new in (Appearance(rawValue: new) ?? .light).apply() }
+            }
             Section("Privacy") {
                 Label("Everything happens on this Mac. Nothing is uploaded. No account.", systemImage: "lock.shield")
             }

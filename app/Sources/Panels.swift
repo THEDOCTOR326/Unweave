@@ -31,7 +31,7 @@ struct ChordsPanel: View {
                     let cur = idx.map { chords[$0] }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("NOW").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
-                        Text(label(cur, flats)).font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(Theme.accent)
+                        Text(label(cur, flats)).font(.system(size: 40, weight: .bold, design: .rounded)).foregroundStyle(Theme.accentText)
                             .minimumScaleFactor(0.5).lineLimit(1)
                         if instrument == "bass" {
                             Picker("Bass strings", selection: Bindable(g).settings.bassStrings) { Text("4 strings").tag(4); Text("5 strings").tag(5) }
@@ -40,19 +40,9 @@ struct ChordsPanel: View {
                     }
                     .frame(width: 120, alignment: .leading)
                     if let c = cur, let r = c.root, let q = c.quality {
-                        let root = ((r + p.practice.semitones - capo) % 12 + 12) % 12
-                        let quality = ChordTheory.simplify(q, level)
-                        if instrument == "guitar" {
-                            GuitarDiagram(shape: ChordTheory.guitarShape(root: root, quality: quality)).frame(width: 90, height: 104)
-                        } else if instrument == "bass" {
-                            GuitarDiagram(shape: ChordTheory.bassShape(root: root, quality: quality, strings: g.settings.bassStrings))
-                                .frame(width: g.settings.bassStrings == 5 ? 76 : 62, height: 104)
-                        } else if instrument == "ukulele" {
-                            GuitarDiagram(shape: ChordTheory.ukuleleShape(root: root, quality: quality)).frame(width: 70, height: 104)
-                        } else {
-                            PianoDiagram(notes: ChordTheory.notes(root: ((r + p.practice.semitones) % 12 + 12) % 12, quality: quality))
-                                .frame(width: 150, height: 60)
-                        }
+                        ChordDiagram(instrument: instrument, root: ((r + p.practice.semitones - capo) % 12 + 12) % 12,
+                                     soundingRoot: ((r + p.practice.semitones) % 12 + 12) % 12,
+                                     quality: ChordTheory.simplify(q, level), bassStrings: g.settings.bassStrings)
                     }
                 }
                 Picker("", selection: $instrument) {
@@ -100,10 +90,10 @@ struct ChordsPanel: View {
                     Button("Export chart…") {
                         ChordChart.save(title: p.title, analysis: a, chords: chords,
                                         options: .init(transpose: p.practice.semitones, capo: capo, level: level, flats: flats),
-                                        model: model)
+                                        settings: g.settings, model: model)
                     }
                     .buttonStyle(PillButtonStyle()).fixedSize()
-                    .help("Save the whole song's chords, bar by bar, as a PDF or text file")
+                    .help("Save the chord chart, or a full report with lyrics, chords, diagrams and scales")
                 }
             }
             .padding(.horizontal, 14).padding(.bottom, 12)
@@ -216,6 +206,30 @@ struct ScaleStrip: View {
     }
 }
 
+/// One chord's diagram for the chosen instrument: `root` is the shape played (after any capo),
+/// `soundingRoot` the chord as it sounds, which is what a piano shows.
+struct ChordDiagram: View {
+    let instrument: String
+    let root: Int
+    let soundingRoot: Int
+    let quality: String
+    let bassStrings: Int
+
+    var body: some View {
+        switch instrument {
+        case "bass":
+            GuitarDiagram(shape: ChordTheory.bassShape(root: root, quality: quality, strings: bassStrings))
+                .frame(width: bassStrings == 5 ? 76 : 62, height: 104)
+        case "ukulele":
+            GuitarDiagram(shape: ChordTheory.ukuleleShape(root: root, quality: quality)).frame(width: 70, height: 104)
+        case "piano":
+            PianoDiagram(notes: ChordTheory.notes(root: soundingRoot, quality: quality)).frame(width: 150, height: 60)
+        default:
+            GuitarDiagram(shape: ChordTheory.guitarShape(root: root, quality: quality)).frame(width: 90, height: 104)
+        }
+    }
+}
+
 struct GuitarDiagram: View {
     let shape: ChordTheory.GuitarShape
     var fingers: [Int]? = nil // finger numbers drawn in the dots, strings in the same order as the frets
@@ -268,13 +282,15 @@ struct PianoDiagram: View {
             for o in 0..<2 {
                 for (i, n) in whites.enumerated() {
                     let r = CGRect(x: CGFloat(o * 7 + i) * ww, y: 0, width: ww - 1, height: size.height)
-                    ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(set.contains(n) ? Theme.accent : Theme.text))
+                    let key = Path(roundedRect: r, cornerRadius: 2) // real key colours in both modes
+                    ctx.fill(key, with: .color(set.contains(n) ? Theme.accent : .white))
+                    ctx.stroke(key, with: .color(Theme.borderInput), lineWidth: 0.5)
                 }
             }
             for o in 0..<2 {
                 for (n, pos) in blacks {
                     let r = CGRect(x: (CGFloat(o * 7) + pos) * ww - ww * 0.3, y: 0, width: ww * 0.6, height: size.height * 0.6)
-                    ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(set.contains(n) ? Theme.accent : Theme.bg))
+                    ctx.fill(Path(roundedRect: r, cornerRadius: 2), with: .color(set.contains(n) ? Theme.accent : .black))
                 }
             }
         }
@@ -359,10 +375,10 @@ struct LyricsPanel: View {
         Group {
             if active, !line.words.isEmpty {
                 line.words.reduce(Text("")) { acc, w in
-                    acc + Text(w.text + " ").foregroundColor(w.start <= t ? Theme.accent : Theme.text)
+                    acc + Text(w.text + " ").foregroundColor(w.start <= t ? Theme.accentText : Theme.text)
                 }
             } else {
-                Text(line.text).foregroundColor(past ? Theme.muted : (active ? Theme.accent : Theme.text.opacity(0.8)))
+                Text(line.text).foregroundColor(past ? Theme.muted : (active ? Theme.accentText : Theme.text.opacity(0.8)))
             }
         }
         .font(.system(size: active ? 20 : 16, weight: active ? .bold : .medium))
@@ -529,7 +545,7 @@ struct MarkersGroup: View {
             ForEach(model.openMarkers) { m in
                 HStack(spacing: 8) {
                     Button(Theme.time(m.time)) { p.seek(to: m.time) }
-                        .buttonStyle(.plain).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.accent)
+                        .buttonStyle(.plain).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.accentText)
                     Text(m.label).font(.system(size: 13)).lineLimit(1)
                     Spacer()
                     Button { nameText = m.label; renaming = m } label: { Image(systemName: "pencil") }

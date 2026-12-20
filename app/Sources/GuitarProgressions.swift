@@ -94,7 +94,7 @@ struct ProgressionsScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(prog.id == p.id ? Theme.accent : Theme.text)
+        .foregroundStyle(prog.id == p.id ? Theme.accentText : Theme.text)
     }
 
     private func chordCard(_ i: Int, _ numeral: String, _ c: (root: Int, type: Guitar.ChordType, name: String)?, current: Bool) -> some View {

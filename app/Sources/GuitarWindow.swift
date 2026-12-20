@@ -110,7 +110,7 @@ struct StreakLabel: View {
     @Environment(GuitarModel.self) private var g
     var body: some View {
         Label(g.streak == 1 ? "1 day in a row" : "\(g.streak) days in a row", systemImage: "flame")
-            .font(.caption).foregroundStyle(g.streak > 0 ? Theme.accent : Theme.muted)
+            .font(.caption).foregroundStyle(g.streak > 0 ? Theme.accentText : Theme.muted)
     }
 }
 

@@ -11,7 +11,7 @@ on how many songs you split.
 - **Practice player:** change speed without changing pitch, change key, loop a section, count-in and
   click, chords, lyrics, markers and sections, and mute, solo or turn down any part.
 - **Clean up a part:** remove reverb, noise, crowd sound, or other instruments bleeding into it.
-- **Export:** parts as WAV, AIFF, FLAC, Apple Lossless, M4A or MP3, a mix of the parts you choose, chord charts, and MIDI.
+- **Export:** parts as WAV, AIFF, FLAC, Apple Lossless, M4A or MP3, a mix of the parts you choose, chord charts with diagrams for guitar, bass, ukulele or piano, a full song report (lyrics with the chords over them, chord diagrams, and the scales that suit the key), and MIDI.
 - **Setlists** to keep songs in order for a rehearsal or a gig.
 - **Add from a link:** paste a YouTube link to get its audio, kept whole or split into parts.
 - **Guitar and bass section:** scales and chord shapes on the neck, chord progressions, naming a chord
